@@ -130,8 +130,9 @@ function glossKey(lang) {
   return lang === 'zh-TW' ? 'zh' : 'en';
 }
 
-function pad3(n) {
-  return String(n).padStart(3, '0');
+function padIndex(n) {
+  const width = Math.max(4, String(BULLETS.length).length);
+  return String(n).padStart(width, '0');
 }
 
 function showToast(text, onUndo) {
@@ -239,7 +240,7 @@ function renderCard(item, animate) {
     const code = TAG_CODES[item.tag] || 'GEN';
     const tagLabel = t['tag_' + item.tag] || item.tag;
 
-    document.getElementById('cardIndex').textContent = pad3(idxNum) + ' / ' + pad3(BULLETS.length);
+    document.getElementById('cardIndex').textContent = padIndex(idxNum) + ' / ' + padIndex(BULLETS.length);
     document.getElementById('cardTag').textContent = '[' + code + '] ' + tagLabel;
     document.getElementById('cardOrigin').textContent = item.origin[gk];
     document.getElementById('bulletTitle').textContent = item.title[gk];

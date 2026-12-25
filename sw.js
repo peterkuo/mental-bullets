@@ -1,4 +1,5 @@
 // Browser worker checks must never change the user's installed app release.
+// v002: dataset expanded to 1,000+ entries; version.js governs cache refresh.
 const prefix = 'webapp:' + self.registration.scope + ':';
 const installed = prefix + 'manual';
 const files = [

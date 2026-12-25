@@ -13,10 +13,13 @@ const { messages, detectLanguage } = req('../locales.js');
 const { MENTAL_BULLETS } = req('../bullets.js');
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 
-test('mental-bullets dataset has >= 120 unique verified entries with complete bilingual fields', () => {
-  assert.ok(Array.isArray(MENTAL_BULLETS) && MENTAL_BULLETS.length >= 120);
+test('mental-bullets dataset has >= 1000 unique verified entries with complete bilingual fields', () => {
+  assert.ok(Array.isArray(MENTAL_BULLETS) && MENTAL_BULLETS.length >= 1000, 'Expected >= 1000 bullets, got ' + MENTAL_BULLETS.length);
   const ids = new Set();
   const titlesEn = new Set();
+  const titlesZh = new Set();
+  const bulletsZh = new Set();
+  const bulletsEn = new Set();
   const allowedTags = new Set([
     'systems', 'cognition', 'incentives', 'strategy',
     'probability', 'epistemology', 'complexity', 'decision'
@@ -24,9 +27,19 @@ test('mental-bullets dataset has >= 120 unique verified entries with complete bi
   for (const b of MENTAL_BULLETS) {
     assert.match(b.id, /^[a-z0-9-]+$/);
     assert.ok(!ids.has(b.id), 'Duplicate id: ' + b.id);
-    assert.ok(!titlesEn.has(b.title.en.toLowerCase()), 'Duplicate title: ' + b.title.en);
+    const enNorm = b.title.en.trim().toLowerCase();
+    const zhNorm = b.title.zh.trim().toLowerCase();
+    const bZhNorm = b.bullet.zh.trim().replace(/\s+/g, '');
+    const bEnNorm = b.bullet.en.trim().toLowerCase().replace(/\s+/g, ' ');
+    assert.ok(!titlesEn.has(enNorm), 'Duplicate title.en: ' + b.title.en);
+    assert.ok(!titlesZh.has(zhNorm), 'Duplicate title.zh: ' + b.title.zh);
+    assert.ok(!bulletsZh.has(bZhNorm), 'Duplicate bullet.zh: ' + b.id);
+    assert.ok(!bulletsEn.has(bEnNorm), 'Duplicate bullet.en: ' + b.id);
     ids.add(b.id);
-    titlesEn.add(b.title.en.toLowerCase());
+    titlesEn.add(enNorm);
+    titlesZh.add(zhNorm);
+    bulletsZh.add(bZhNorm);
+    bulletsEn.add(bEnNorm);
     assert.ok(allowedTags.has(b.tag), b.id + ' tag');
     assert.ok(b.title?.zh?.trim() && b.title?.en?.trim(), b.id + ' title');
     assert.ok(b.origin?.zh?.trim() && b.origin?.en?.trim(), b.id + ' origin');
@@ -96,7 +109,7 @@ test('cache and home screen assets are local', () => {
   const files = new Set();
   const self = { registration: { scope: 'https://example.org/mental-bullets/' }, addEventListener() {} };
   runInNewContext(read('sw.js') + '\nfor (const f of files) seen.add(f);',
-    { self, seen: files, importScripts() {}, RELEASE: 'v001' });
+    { self, seen: files, importScripts() {}, RELEASE: 'v002' });
   for (const f of files) assert.ok(f.startsWith('./') && existsSync(f), f);
   for (const [, url] of read('index.html').matchAll(/(?:href|src)="(\.\/[^"]+)"/g)) assert.ok(files.has(url), url);
   const manifest = JSON.parse(read('manifest.webmanifest'));
@@ -219,7 +232,7 @@ test('preview server allows every local asset referenced by index.html and sw.js
   const files = new Set();
   const self = { registration: { scope: 'https://example.org/mental-bullets/' }, addEventListener() {} };
   runInNewContext(read('sw.js') + '\nfor (const f of files) seen.add(f);',
-    { self, seen: files, importScripts() {}, RELEASE: 'v001' });
+    { self, seen: files, importScripts() {}, RELEASE: 'v002' });
   for (const [, url] of read('index.html').matchAll(/(?:href|src)="(\.\/[^"]+)"/g)) files.add(url);
   for (const f of files) {
     if (f === './') continue;
