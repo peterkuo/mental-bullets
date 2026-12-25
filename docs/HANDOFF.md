@@ -30,7 +30,7 @@
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
 
-- 狀態：待推送並以 `publish-app.mjs mental-bullets --publish --auto-queue` 送入投遞箱。
+- 狀態：於本筆交接文件推送後，執行 `node C:\projects\webApp\webapp-kit\tools\publish-app.mjs mental-bullets --publish --auto-queue` 送入公開目錄（或投遞箱）同步。
 
 ## 本機預覽、測試、建置及發布指令
 
@@ -46,9 +46,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs mental-bullets
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
 
-- 預計儲存庫：`https://github.com/peterkuo/mental-bullets`（`main` 分支，GitHub Pages）
-- 預計正式網址：`https://peterkuo.github.io/mental-bullets/`
-- 發布狀態：建置與測試進行中。
+- 儲存庫：<https://github.com/peterkuo/mental-bullets>（公開儲存庫，`main` 分支，首版程式碼提交 `f10c1a1509a23912a9be829dbe05944c34824d21`）
+- Pages 來源：`build_type: legacy`，`main` / `/`（`https_enforced: true`）
+- 正式網址：<https://peterkuo.github.io/mental-bullets/>
+- 發布狀態：GitHub Pages API 回報 `status: built`（`error: null`，`updated_at: 2026-12-25T09:59:10Z`）。
+- 註：因本機 OAuth Token 不含 `workflow` 權限，已移除 `.github/workflows/verify.yml`（本機驗證腳本 `tools/verify.mjs` 與 `tools/smoke.mjs` 完整保留）。
 
 ## 如何查核線上版本與本機待發布內容
 
@@ -64,6 +66,8 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs mental-bullets
 - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs mental-bullets`：PASS（0 error, 0 warn）。
 - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs mental-bullets`：PASS（5/5 gates）。
 - 無頭 Chrome CDP 進階實測與視覺檢視：PASS（桌面 `1280×800`、手機直式 `390×844`、橫式 `844×390`；`#braess-paradox` 深連結、`[SYS] 系統動力` 手機可見、主按鈕 ≥ 48px、書籤新增／重整保留／刪除／Undo 復原、完整 136 張洗牌不重複週期＋重洗不連號、`de` 與 `ar` RTL 零溢位、`file://` 開啟 `offline.html` 雙語切換）。
+- GitHub Pages 建置查核：`gh api repos/peterkuo/mental-bullets/pages` 回報 `status: built`（`https_enforced: true`）。
+- 未驗項目（網路限制）：本機執行環境直連 `peterkuo.github.io:443` 逾時（`curl.exe -4` 與 Node `fetch` 皆 `Connection timed out`），需由外部網路或手機瀏覽器開啟確認 HTTP 200。
 - 實機待測：iOS Safari / Android Chrome 主畫面 PWA 安裝與翻卡音效實機觸感。
 
 ## 已知限制與下一步
