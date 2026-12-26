@@ -163,6 +163,32 @@ body {
   background-color: #ffffff;
 }
 
+.bookmarks-open-btn {
+  gap: 5px;
+  padding-inline: 10px;
+}
+
+.bookmarks-open-btn.has-saved {
+  color: var(--pin);
+  border-color: rgba(158, 71, 51, 0.32);
+}
+
+.bookmarks-open-btn.has-saved svg {
+  fill: var(--pin);
+}
+
+.bookmark-badge {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.bookmark-badge[hidden] {
+  display: none;
+}
+
 /* --- Main Cool-Gray Index Note Card --- */
 .stage {
   display: flex;
@@ -214,8 +240,38 @@ body {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 6px 10px;
   min-width: 0;
+}
+
+.card-prev-btn {
+  min-width: 38px;
+  min-height: 38px;
+  margin-inline-start: -10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.card-prev-btn:hover:not(:disabled) {
+  color: var(--ink);
+  background-color: rgba(26, 32, 40, 0.06);
+}
+
+.card-prev-btn:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+[dir="rtl"] .card-prev-btn svg {
+  transform: scaleX(-1);
 }
 
 .card-index {
@@ -238,11 +294,40 @@ body {
   background-color: rgba(44, 66, 87, 0.06);
   border: 1px solid rgba(44, 66, 87, 0.24);
   border-radius: 4px;
-  padding: 2px 8px;
+  padding: 4px 8px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.card-tag::after {
+  content: "▾";
+  font-size: 0.78em;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.card-tag:hover {
+  background-color: rgba(44, 66, 87, 0.13);
+  border-color: rgba(44, 66, 87, 0.42);
+}
+
+.card-tag.is-filtered {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.card-tag.is-filtered:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .bookmark-btn {
@@ -418,11 +503,12 @@ body {
   outline-offset: 2px;
 }
 
-/* --- Non-shifting Toast --- */
+/* --- Non-shifting Toast (Top-Layer Popover safe over <dialog>) --- */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 82px) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   background-color: var(--ink);
   color: var(--surface);
@@ -547,6 +633,83 @@ dialog::backdrop {
 
 .section-head h3 {
   margin: 0;
+}
+
+.dialog-title-group {
+  margin-bottom: 0;
+}
+
+.dialog-section-plain {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
+.compact-dialog {
+  width: min(460px, calc(100vw - 24px));
+}
+
+.tag-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tag-option {
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background-color: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tag-option:hover {
+  border-color: var(--line-strong);
+  background-color: #ffffff;
+}
+
+.tag-option.tag-option-all {
+  grid-column: 1 / -1;
+}
+
+.tag-option[aria-pressed="true"] {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.tag-option-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-option-code {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.tag-option-count {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+  flex-shrink: 0;
 }
 
 .count-pill {
@@ -839,7 +1002,11 @@ dialog details pre {
 
   .card-tag {
     font-size: 0.68rem;
-    padding: 2px 6px;
+    padding: 3px 6px;
+  }
+
+  .tag-list {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -884,7 +1051,7 @@ dialog details pre {
 
 /* --- Respect Reduced Motion --- */
 @media (prefers-reduced-motion: reduce) {
-  .paper-card, .btn, .icon-btn, .bookmark-btn {
+  .paper-card, .btn, .icon-btn, .bookmark-btn, .card-prev-btn, .card-tag, .tag-option {
     transition: none;
   }
   .paper-card.is-turning {
@@ -898,10 +1065,16 @@ dialog details pre {
     <header class="topbar">
       <div class="brand-group">
         <strong id="appTitle" class="app-title">Mental Bullets</strong>
-        <span class="version-line" dir="ltr"><small id="version">v002 · Beta</small> <span class="byline">by TaiOne</span></span>
+        <span class="version-line" dir="ltr"><small id="version">v003 · Beta</small> <span class="byline">by TaiOne</span></span>
       </div>
       <div class="top-controls">
         <select id="language" aria-label="Language"></select>
+        <button id="bookmarksOpen" type="button" class="icon-btn bookmarks-open-btn" aria-label="Open saved bullets" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6.5 4.5h11a1 1 0 0 1 1 1v14l-6.5-4-6.5 4v-14a1 1 0 0 1 1-1Z"></path>
+          </svg>
+          <span id="bookmarkBadge" class="bookmark-badge" dir="ltr" hidden>0</span>
+        </button>
         <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -910,8 +1083,13 @@ dialog details pre {
       <article id="card" class="paper-card" aria-live="polite" aria-atomic="true">
         <div class="card-head">
           <div class="card-left">
+            <button id="prevBtn" type="button" class="card-prev-btn" aria-label="Previous bullet" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 6l-6 6 6 6"></path>
+              </svg>
+            </button>
             <span id="cardIndex" class="card-index" dir="ltr">0001 / 1000</span>
-            <span id="cardTag" class="card-tag"></span>
+            <button id="cardTag" type="button" class="card-tag" aria-haspopup="dialog" aria-label="Filter by domain"></button>
           </div>
           <button id="bookmarkBtn" type="button" class="bookmark-btn" aria-label="Save bookmark" aria-pressed="false">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -920,7 +1098,7 @@ dialog details pre {
           </button>
         </div>
 
-        <div class="card-body" dir="ltr">
+        <div class="card-body">
           <p id="cardOrigin" class="card-origin" dir="auto"></p>
           <h1 id="bulletTitle" class="bullet-title" dir="auto">Braess's Paradox</h1>
           <p id="bulletSub" class="bullet-sub" dir="auto"></p>
@@ -958,7 +1136,7 @@ dialog details pre {
     </nav>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="toastUndo" type="button" class="toast-undo" hidden data-text="bookmarkUndo">Undo</button>
   </div>
@@ -976,15 +1154,6 @@ dialog details pre {
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
-
-    <section class="dialog-section">
-      <div class="section-head">
-        <h3 data-text="bookmarkTitle">Saved bullets</h3>
-        <span id="bookmarkCount" class="count-pill" dir="ltr">0</span>
-      </div>
-      <p id="bookmarkEmpty" class="muted-text" data-text="bookmarkEmpty"></p>
-      <ul id="bookmarkList" class="bookmark-list"></ul>
-    </section>
 
     <section class="dialog-section">
       <h3 data-text="prefsTitle">Preferences</h3>
@@ -1013,7 +1182,7 @@ dialog details pre {
     <footer class="dialog-footer">
       <p class="muted-small" data-text="author"></p>
       <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mental-bullets&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mental-bullets&amp;v=v003&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore other apps by TaiOne ↗</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
@@ -1039,8 +1208,32 @@ SOFTWARE.</pre></details>
       </div>
     </footer>
   </dialog>
+
+  <dialog id="bookmarkDialog" aria-labelledby="bookmarkDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <div class="section-head dialog-title-group">
+        <h2 id="bookmarkDialogTitle" data-text="bookmarkTitle">Saved bullets</h2>
+        <span id="bookmarkCount" class="count-pill" dir="ltr">0</span>
+      </div>
+      <button id="bookmarkClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <section class="dialog-section dialog-section-plain">
+      <p id="bookmarkEmpty" class="muted-text" data-text="bookmarkEmpty"></p>
+      <ul id="bookmarkList" class="bookmark-list"></ul>
+    </section>
+  </dialog>
+
+  <dialog id="tagDialog" class="compact-dialog" aria-labelledby="tagDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="tagDialogTitle" data-text="filterTitle">Filter by domain</h2>
+      <button id="tagClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <section class="dialog-section dialog-section-plain">
+      <div id="tagList" class="tag-list"></div>
+    </section>
+  </dialog>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1071,13 +1264,13 @@ const messages = {
     "glossNote": "Model notes are crafted in Traditional Chinese and English; interface controls and guides support 18 languages.",
     "guideTitle": "How to use",
     "guideShuffle": "Tap Next bullet to move through all 1,000 entries in a shuffled deck with no repeats until every card has appeared.",
-    "guideBookmark": "Bookmark favorites on the card corner and revisit them anytime right here. Everything stays only on this device.",
+    "guideBookmark": "Bookmark favorites on the card corner and open your saved list anytime from the top bookmark button. Everything stays only on this device.",
     "guideShare": "Share bullet locks a link with #id so anyone opening it lands directly on the same card.",
-    "guideShortcuts": "Keyboard: Space / → / N draws next, B toggles bookmark, S shares, ? opens Help, Esc closes, Ctrl/⌘+S saves offline HTML.",
+    "guideShortcuts": "Keyboard: Space / → / N draws next, ← / P goes back, B toggles bookmark, S shares, ? opens Help, Esc closes, Ctrl/⌘+S saves offline HTML.",
     "guidePrivacy": "Zero accounts, zero tracking of saved cards or clicks, zero external CDNs. Use it offline anytime.",
     "otherApps": "Explore other apps by TaiOne ↗",
     "otherAppsAria": "Explore other apps by TaiOne (opens in a new tab)",
-    "copied": "Link copied.",
+    "copied": "Bullet and link copied.",
     "shareFailed": "Could not copy link. Copy the address bar URL instead.",
     "cycleDone": "Deck complete — freshly shuffled.",
     "errorFallback": "Something unexpected happened. Your saved bullets remain untouched.",
@@ -1118,7 +1311,13 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "prevCard": "Previous bullet",
+    "bookmarksOpen": "Open saved bullets",
+    "filterTitle": "Filter by domain",
+    "filterAll": "All domains",
+    "filterAria": "Filter by domain",
+    "filterChanged": "Filtered:"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1145,13 +1344,13 @@ const messages = {
     "glossNote": "模型內文以繁體中文與英文撰寫；系統說明、分享與安裝介面支援 18 種語系。",
     "guideTitle": "使用方式",
     "guideShuffle": "按「抽下一彈」會以整副洗牌順序閱讀全部 1,000 則思維模型，抽完一輪前絕不重複。",
-    "guideBookmark": "輕點紙卡右上角的書籤即可收藏，所有書籤都在這裡管理，隨時點選即可跳回原卡。",
+    "guideBookmark": "輕點紙卡右上角的書籤即可收藏，並可隨時從右上角書籤按鈕打開清單跳回原卡，不打斷洗牌進度。",
     "guideShare": "「分享這一則」會將目前條目鎖定在網址 #id，對方打開就能直接看見同一張筆記卡。",
-    "guideShortcuts": "鍵盤快捷鍵：空白鍵 / → / N 抽下一彈、B 收藏、S 分享、? 開啟說明、Esc 關閉、Ctrl/⌘+S 下載離線版。",
+    "guideShortcuts": "鍵盤快捷鍵：空白鍵 / → / N 抽下一彈、← / P 回上一彈、B 收藏、S 分享、? 開啟說明、Esc 關閉、Ctrl/⌘+S 下載離線版。",
     "guidePrivacy": "零帳號、零上傳、零外部 CDN，不追蹤你的閱讀與書籤，斷網也能完整使用。",
     "otherApps": "查看 TaiOne 的其他應用程式 ↗",
     "otherAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
-    "copied": "已複製該則專屬連結。",
+    "copied": "已複製金句與連結。",
     "shareFailed": "無法自動複製，請直接複製網址列。",
     "cycleDone": "一輪抽完，已重新洗牌。",
     "errorFallback": "發生非預期錯誤，你的書籤與資料仍然安全。",
@@ -1192,7 +1391,13 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "prevCard": "上一彈",
+    "bookmarksOpen": "開啟本機書籤",
+    "filterTitle": "篩選領域",
+    "filterAll": "全部領域",
+    "filterAria": "切換領域篩選",
+    "filterChanged": "已切換："
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1219,13 +1424,13 @@ const messages = {
     "glossNote": "模型内容提供繁体中文与英文；界面、说明、分享与安装支持 18 种语言。",
     "guideTitle": "使用方式",
     "guideShuffle": "点击“抽下一弹”，按洗牌顺序浏览全部 1,000 则心智模型，一轮内不重复。",
-    "guideBookmark": "点击卡片右上角书签即可收藏，全部书签仅保存于本机。",
+    "guideBookmark": "轻点卡片右上角的书签即可收藏，随时从顶部书签按钮打开收藏列表跳回原卡，且不打断洗牌进度。",
     "guideShare": "“分享这一则”会以 #id 锁定当前卡片，打开即可直达。",
-    "guideShortcuts": "快捷键：空格 / → / N 下一弹、B 收藏、S 分享、? 帮助、Esc 关闭、Ctrl/⌘+S 下载离线版。",
+    "guideShortcuts": "键盘快捷键：空格 / → / N 抽下一条、← / P 返回上一条、B 收藏、S 分享、? 打开帮助、Esc 关闭、Ctrl/⌘+S 保存离线版。",
     "guidePrivacy": "无账号、零上传、无外部 CDN，离线即可完整使用。",
     "otherApps": "查看 TaiOne 的其他应用 ↗",
     "otherAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
-    "copied": "已复制该则链接。",
+    "copied": "已复制金句与链接。",
     "shareFailed": "无法自动复制，请复制地址栏链接。",
     "cycleDone": "一轮已看完，已重新洗牌。",
     "errorFallback": "发生意外错误，你的书签仍安全保存在本机。",
@@ -1266,7 +1471,13 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "prevCard": "上一条",
+    "bookmarksOpen": "打开本地书签",
+    "filterTitle": "按领域筛选",
+    "filterAll": "全部领域",
+    "filterAria": "切换领域筛选",
+    "filterChanged": "已切换："
   },
   "ja": {
     "name": "日本語",
@@ -1293,13 +1504,13 @@ const messages = {
     "glossNote": "モデルの本文は英語・繁体字中国語で収録しています。操作・案内は18言語に対応します。",
     "guideTitle": "使い方",
     "guideShuffle": "「次の1枚」で全1,000項目を重複なくシャッフル順にめくれます。",
-    "guideBookmark": "カード右上のしおりで保存し、ここからいつでも見返せます。保存先は端末内のみです。",
+    "guideBookmark": "カード右上でブックマークし、上部のブックマークボタンからいつでも一覧を開けます。シャッフル進捗は維持されます。",
     "guideShare": "「この1枚を共有」は #id 付きURLで同じカードに直接開けるリンクを作ります。",
-    "guideShortcuts": "Space / → / N 次へ、B しおり、S 共有、? ヘルプ、Esc 閉じる、Ctrl/⌘+S オフライン保存。",
+    "guideShortcuts": "キーボード：Space / → / N で次へ、← / P で前へ、B でブックマーク、S で共有、? でヘルプ、Esc で閉じる、Ctrl/⌘+S でオフライン保存。",
     "guidePrivacy": "アカウント不要・送信ゼロ・外部CDNなし。オフラインでも動作します。",
     "otherApps": "TaiOne の他のアプリを見る ↗",
     "otherAppsAria": "TaiOne の他のアプリを見る（新しいタブで開く）",
-    "copied": "リンクをコピーしました。",
+    "copied": "本文とリンクをコピーしました。",
     "shareFailed": "コピーできませんでした。アドレスバーからコピーしてください。",
     "cycleDone": "全項目を表示したためシャッフルし直しました。",
     "errorFallback": "予期しないエラーが発生しましたが、保存データは安全です。",
@@ -1340,7 +1551,13 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "prevCard": "前のカード",
+    "bookmarksOpen": "保存済みブックマークを開く",
+    "filterTitle": "分野で絞り込む",
+    "filterAll": "すべての分野",
+    "filterAria": "分野フィルターを切り替え",
+    "filterChanged": "表示中："
   },
   "ko": {
     "name": "한국어",
@@ -1367,13 +1584,13 @@ const messages = {
     "glossNote": "모델 본문은 영어와 번체 중국어로 제공되며, 화면과 안내는 18개 언어를 지원합니다.",
     "guideTitle": "사용 방법",
     "guideShuffle": "‘다음 카드’로 1,000개 항목을 중복 없이 셔플 순서대로 봅니다.",
-    "guideBookmark": "카드 오른쪽 위 북마크에 저장하고 여기서 언제든 다시 열 수 있습니다.",
+    "guideBookmark": "카드 모서리에서 북마크하고 상단 북마크 버튼으로 언제든 목록을 여세요. 셔플 진행 순서는 그대로 유지됩니다.",
     "guideShare": "‘이 카드 공유’는 #id 링크로 같은 카드를 바로 열 수 있게 해 줍니다.",
-    "guideShortcuts": "단축키: Space / → / N 다음, B 북마크, S 공유, ? 도움말, Esc 닫기, Ctrl/⌘+S 오프라인 저장.",
+    "guideShortcuts": "단축키: Space / → / N 다음, ← / P 이전, B 북마크, S 공유, ? 도움말, Esc 닫기, Ctrl/⌘+S 오프라인 HTML 저장.",
     "guidePrivacy": "계정 없음, 업로드 없음, 외부 CDN 없음. 오프라인에서도 작동합니다.",
     "otherApps": "TaiOne의 다른 앱 보기 ↗",
     "otherAppsAria": "TaiOne의 다른 앱 보기 (새 탭에서 열림)",
-    "copied": "링크를 복사했습니다.",
+    "copied": "문구와 링크를 복사했습니다.",
     "shareFailed": "복사하지 못했습니다. 주소창의 URL을 복사하세요.",
     "cycleDone": "모든 카드를 보았습니다. 다시 섞었습니다.",
     "errorFallback": "예상치 못한 오류가 발생했지만 저장한 항목은 안전합니다.",
@@ -1414,7 +1631,13 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "prevCard": "이전 카드",
+    "bookmarksOpen": "저장된 북마크 열기",
+    "filterTitle": "분야별 필터",
+    "filterAll": "모든 분야",
+    "filterAria": "분야 필터 전환",
+    "filterChanged": "필터:"
   },
   "es": {
     "name": "Español",
@@ -1441,13 +1664,13 @@ const messages = {
     "glossNote": "Las notas están en inglés y chino tradicional; la interfaz admite 18 idiomas.",
     "guideTitle": "Cómo usarlo",
     "guideShuffle": "Pulsa Siguiente ficha para recorrer las 1,000 entradas barajadas sin repetir hasta completar el mazo.",
-    "guideBookmark": "Guarda favoritas en la esquina de la tarjeta. Todo permanece solo en tu dispositivo.",
+    "guideBookmark": "Guarda favoritos en la esquina de la tarjeta y abre tu lista cuando quieras desde el botón de marcador superior sin alterar el orden del mazo.",
     "guideShare": "Compartir ficha crea un enlace con #id para abrir directamente la misma tarjeta.",
-    "guideShortcuts": "Atajos: Espacio / → / N siguiente, B marcador, S compartir, ? ayuda, Esc cerrar, Ctrl/⌘+S guardar HTML.",
+    "guideShortcuts": "Teclado: Espacio / → / N siguiente, ← / P anterior, B marcador, S compartir, ? ayuda, Esc cerrar, Ctrl/⌘+S guardar HTML sin conexión.",
     "guidePrivacy": "Sin cuentas, sin envíos ni CDN externos. Funciona sin conexión.",
     "otherApps": "Ver otras apps de TaiOne ↗",
     "otherAppsAria": "Ver otras apps de TaiOne (abre una nueva pestaña)",
-    "copied": "Enlace copiado.",
+    "copied": "Cita y enlace copiados.",
     "shareFailed": "No se pudo copiar. Copia la dirección del navegador.",
     "cycleDone": "Mazo completado: barajado de nuevo.",
     "errorFallback": "Ocurrió un error inesperado, pero tus fichas guardadas siguen intactas.",
@@ -1488,7 +1711,13 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "prevCard": "Tarjeta anterior",
+    "bookmarksOpen": "Abrir marcadores guardados",
+    "filterTitle": "Filtrar por tema",
+    "filterAll": "Todos los temas",
+    "filterAria": "Filtrar por tema",
+    "filterChanged": "Filtro:"
   },
   "pt": {
     "name": "Português",
@@ -1515,13 +1744,13 @@ const messages = {
     "glossNote": "Os textos estão em inglês e chinês tradicional; a interface tem 18 idiomas.",
     "guideTitle": "Como usar",
     "guideShuffle": "Toque em Próximo cartão para percorrer todos os 1,000 modelos embaralhados sem repetir.",
-    "guideBookmark": "Salve seus preferidos no canto do cartão. Tudo fica somente neste aparelho.",
+    "guideBookmark": "Salve favoritos no canto do cartão e abra sua lista a qualquer momento pelo botão superior de favoritos sem alterar o progresso do baralho.",
     "guideShare": "Compartilhar cria um link #id que abre exatamente o mesmo cartão.",
-    "guideShortcuts": "Atalhos: Espaço / → / N próximo, B favorito, S compartilhar, ? ajuda, Esc fechar, Ctrl/⌘+S salvar HTML.",
+    "guideShortcuts": "Teclado: Espaço / → / N próximo, ← / P anterior, B favorito, S compartilhar, ? ajuda, Esc fechar, Ctrl/⌘+S salvar HTML offline.",
     "guidePrivacy": "Sem conta, sem envio de dados e sem CDNs externos. Funciona offline.",
     "otherApps": "Ver outros apps de TaiOne ↗",
     "otherAppsAria": "Ver outros apps de TaiOne (abre nova aba)",
-    "copied": "Link copiado.",
+    "copied": "Citação e link copiados.",
     "shareFailed": "Não foi possível copiar. Copie o endereço manualmente.",
     "cycleDone": "Ciclo completo — embaralhado novamente.",
     "errorFallback": "Algo inesperado aconteceu, mas seus favoritos estão seguros.",
@@ -1562,7 +1791,13 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "prevCard": "Cartão anterior",
+    "bookmarksOpen": "Abrir favoritos salvos",
+    "filterTitle": "Filtrar por tema",
+    "filterAll": "Todos os temas",
+    "filterAria": "Filtrar por tema",
+    "filterChanged": "Filtro:"
   },
   "fr": {
     "name": "Français",
@@ -1589,13 +1824,13 @@ const messages = {
     "glossNote": "Les fiches sont rédigées en anglais et chinois traditionnel ; l’interface est disponible en 18 langues.",
     "guideTitle": "Mode d’emploi",
     "guideShuffle": "Touchez Fiche suivante pour parcourir les 1,000 modèles mélangés sans doublon jusqu’à la fin du paquet.",
-    "guideBookmark": "Ajoutez vos favoris depuis le coin de la carte. Tout reste localement sur l’appareil.",
+    "guideBookmark": "Ajoutez un favori en haut de la carte et ouvrez votre liste à tout moment via le bouton de favoris en haut, sans modifier la progression du paquet.",
     "guideShare": "Partager crée un lien #id ouvrant directement la même fiche.",
-    "guideShortcuts": "Clavier : Espace / → / N suivant, B signet, S partager, ? aide, Échap fermer, Ctrl/⌘+S enregistrer HTML.",
+    "guideShortcuts": "Clavier : Espace / → / N suivant, ← / P précédent, B favori, S partager, ? aide, Échap fermer, Ctrl/⌘+S enregistrer le HTML hors ligne.",
     "guidePrivacy": "Sans compte, sans envoi de données ni CDN externe. Utilisable hors ligne.",
     "otherApps": "Voir les autres apps de TaiOne ↗",
     "otherAppsAria": "Voir les autres apps de TaiOne (nouvel onglet)",
-    "copied": "Lien copié.",
+    "copied": "Citation et lien copiés.",
     "shareFailed": "Copie impossible. Copiez l’URL depuis la barre d’adresse.",
     "cycleDone": "Paquet terminé — mélangé de nouveau.",
     "errorFallback": "Une erreur inattendue est survenue, vos favoris restent intacts.",
@@ -1636,7 +1871,13 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "prevCard": "Carte précédente",
+    "bookmarksOpen": "Ouvrir les favoris",
+    "filterTitle": "Filtrer par domaine",
+    "filterAll": "Tous les domaines",
+    "filterAria": "Filtrer par domaine",
+    "filterChanged": "Filtre :"
   },
   "de": {
     "name": "Deutsch",
@@ -1663,13 +1904,13 @@ const messages = {
     "glossNote": "Die Einträge sind auf Englisch und traditionellem Chinesisch verfasst; die Oberfläche umfasst 18 Sprachen.",
     "guideTitle": "Bedienung",
     "guideShuffle": "Tippe auf Nächste Karte, um alle 1,000 Modelle gemischt und ohne Wiederholung zu lesen.",
-    "guideBookmark": "Speichere Favoriten direkt an der Karte. Alles bleibt ausschließlich auf diesem Gerät.",
+    "guideBookmark": "Markiere Favoriten oben auf der Karte und öffne deine Liste jederzeit über die Lesezeichen-Schaltfläche oben, ohne den Stapel-Fortschritt zu ändern.",
     "guideShare": "Karte teilen erzeugt einen Link mit #id, der genau diese Karte öffnet.",
-    "guideShortcuts": "Tasten: Leertaste / → / N weiter, B Lesezeichen, S teilen, ? Hilfe, Esc schließen, Strg/⌘+S offline speichern.",
+    "guideShortcuts": "Tastatur: Leertaste / → / N weiter, ← / P zurück, B Lesezeichen, S teilen, ? Hilfe, Esc schließen, Ctrl/⌘+S Offline-HTML speichern.",
     "guidePrivacy": "Ohne Konto, ohne Uploads, ohne externe CDNs. Funktioniert offline.",
     "otherApps": "Weitere Apps von TaiOne ↗",
     "otherAppsAria": "Weitere Apps von TaiOne (neuer Tab)",
-    "copied": "Link kopiert.",
+    "copied": "Zitat und Link kopiert.",
     "shareFailed": "Kopieren fehlgeschlagen. Kopiere die URL aus der Adressleiste.",
     "cycleDone": "Durchlauf beendet – neu gemischt.",
     "errorFallback": "Ein unerwarteter Fehler ist aufgetreten; deine Lesezeichen bleiben erhalten.",
@@ -1710,7 +1951,13 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "prevCard": "Vorherige Karte",
+    "bookmarksOpen": "Gespeicherte Lesezeichen öffnen",
+    "filterTitle": "Nach Bereich filtern",
+    "filterAll": "Alle Bereiche",
+    "filterAria": "Nach Bereich filtern",
+    "filterChanged": "Filter:"
   },
   "it": {
     "name": "Italiano",
@@ -1737,13 +1984,13 @@ const messages = {
     "glossNote": "I testi sono in inglese e cinese tradizionale; l’interfaccia è in 18 lingue.",
     "guideTitle": "Come si usa",
     "guideShuffle": "Tocca Prossima scheda per sfogliare tutti i 1,000 modelli mescolati senza ripetizioni.",
-    "guideBookmark": "Salva le preferite nell’angolo della scheda. Tutto resta solo su questo dispositivo.",
+    "guideBookmark": "Salva i preferiti nell’angolo della scheda e apri la lista in qualsiasi momento dal pulsante segnalibri in alto senza alterare il mazzo.",
     "guideShare": "Condividi crea un link #id che apre esattamente la stessa scheda.",
-    "guideShortcuts": "Tasti: Spazio / → / N avanti, B segnalibro, S condividi, ? guida, Esc chiudi, Ctrl/⌘+S salva HTML.",
+    "guideShortcuts": "Tastiera: Spazio / → / N successiva, ← / P precedente, B segnalibro, S condividi, ? aiuto, Esc chiudi, Ctrl/⌘+S salva HTML offline.",
     "guidePrivacy": "Zero account, zero invii dati, zero CDN esterni. Funziona offline.",
     "otherApps": "Scopri altre app di TaiOne ↗",
     "otherAppsAria": "Scopri altre app di TaiOne (nuova scheda)",
-    "copied": "Link copiato.",
+    "copied": "Citazione e link copiati.",
     "shareFailed": "Impossibile copiare. Copia l’indirizzo dalla barra.",
     "cycleDone": "Mazzo completato: rimescolato.",
     "errorFallback": "Si è verificato un errore imprevisto; i segnalibri sono al sicuro.",
@@ -1784,7 +2031,13 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "prevCard": "Scheda precedente",
+    "bookmarksOpen": "Apri segnalibri salvati",
+    "filterTitle": "Filtra per ambito",
+    "filterAll": "Tutti gli ambiti",
+    "filterAria": "Filtra per ambito",
+    "filterChanged": "Filtro:"
   },
   "ru": {
     "name": "Русский",
@@ -1811,13 +2064,13 @@ const messages = {
     "glossNote": "Тексты моделей даны на английском и традиционном китайском; интерфейс переведён на 18 языков.",
     "guideTitle": "Как пользоваться",
     "guideShuffle": "Нажимайте «Следующая карточка», чтобы пройти все 1,000 моделей без повторов.",
-    "guideBookmark": "Сохраняйте понравившиеся карточки — данные хранятся только на этом устройстве.",
+    "guideBookmark": "Добавляйте карточки в закладки в углу карточки и открывайте список кнопкой закладок сверху, не сбивая порядок колоды.",
     "guideShare": "Кнопка «Поделиться» закрепляет ссылку через #id на текущей карточке.",
-    "guideShortcuts": "Клавиши: Пробел / → / N далее, B закладка, S поделиться, ? справка, Esc закрыть, Ctrl/⌘+S скачать HTML.",
+    "guideShortcuts": "Клавиатура: Пробел / → / N далее, ← / P назад, B закладка, S поделиться, ? справка, Esc закрыть, Ctrl/⌘+S сохранить офлайн-HTML.",
     "guidePrivacy": "Без аккаунтов, отправки данных и внешних CDN. Работает офлайн.",
     "otherApps": "Другие приложения TaiOne ↗",
     "otherAppsAria": "Другие приложения TaiOne (новая вкладка)",
-    "copied": "Ссылка скопирована.",
+    "copied": "Цитата и ссылка скопированы.",
     "shareFailed": "Не удалось скопировать. Скопируйте адрес вручную.",
     "cycleDone": "Колода пройдена и перемешана заново.",
     "errorFallback": "Произошла ошибка, но ваши закладки в безопасности.",
@@ -1858,7 +2111,13 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "prevCard": "Предыдущая карточка",
+    "bookmarksOpen": "Открыть сохранённые закладки",
+    "filterTitle": "Фильтр по теме",
+    "filterAll": "Все темы",
+    "filterAria": "Фильтр по теме",
+    "filterChanged": "Фильтр:"
   },
   "tr": {
     "name": "Türkçe",
@@ -1885,13 +2144,13 @@ const messages = {
     "glossNote": "Model notları İngilizce ve Geleneksel Çince yazılmıştır; arayüz 18 dili destekler.",
     "guideTitle": "Nasıl kullanılır",
     "guideShuffle": "Sonraki kart ile 1,000 modelin tamamını tekrarsız karıştırılmış sırada görün.",
-    "guideBookmark": "Beğendiklerinizi cihazınızda saklayıp buradan tekrar açabilirsiniz.",
+    "guideBookmark": "Kart köşesinden yer imi ekleyin ve üstteki yer imi düğmesinden listenizi deste sırasını bozmadan istediğiniz zaman açın.",
     "guideShare": "Paylaş düğmesi bu kartı #id bağlantısıyla sabitler.",
-    "guideShortcuts": "Kısayollar: Boşluk / → / N sonraki, B yer imi, S paylaş, ? yardım, Esc kapat, Ctrl/⌘+S HTML indir.",
+    "guideShortcuts": "Klavye: Boşluk / → / N sonraki, ← / P önceki, B yer imi, S paylaş, ? yardım, Esc kapat, Ctrl/⌘+S çevrimdışı HTML kaydet.",
     "guidePrivacy": "Hesap yok, veri gönderimi yok, dış CDN yok. Çevrimdışı çalışır.",
     "otherApps": "TaiOne’un diğer uygulamaları ↗",
     "otherAppsAria": "TaiOne’un diğer uygulamaları (yeni sekme)",
-    "copied": "Bağlantı kopyalandı.",
+    "copied": "Alıntı ve bağlantı kopyalandı.",
     "shareFailed": "Kopyalanamadı. Adres çubuğundan kopyalayın.",
     "cycleDone": "Deste tamamlandı, yeniden karıştırıldı.",
     "errorFallback": "Beklenmedik bir hata oluştu; kayıtlarınız güvende.",
@@ -1932,7 +2191,13 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "prevCard": "Önceki kart",
+    "bookmarksOpen": "Kaydedilen yer imlerini aç",
+    "filterTitle": "Alana göre filtrele",
+    "filterAll": "Tüm alanlar",
+    "filterAria": "Alana göre filtrele",
+    "filterChanged": "Filtre:"
   },
   "ar": {
     "name": "العربية",
@@ -1959,13 +2224,13 @@ const messages = {
     "glossNote": "تُعرض النماذج بالإنجليزية والصينية التقليدية؛ بينما تدعم الواجهة 18 لغة.",
     "guideTitle": "طريقة الاستخدام",
     "guideShuffle": "اضغط على «البطاقة التالية» لاستعراض 1,000 نموذجًا عشوائيًا دون تكرار حتى تنتهي المجموعة.",
-    "guideBookmark": "احفظ البطاقات المفضلة على جهازك فقط ويمكنك العودة إليها من هنا في أي وقت.",
+    "guideBookmark": "احفظ البطاقات من زاوية البطاقة وافتح قائمتك في أي وقت من زر الإشارات بالأعلى دون تغيير ترتيب المجموعة.",
     "guideShare": "ينشئ زر المشاركة رابطًا برمز #id يفتح البطاقة نفسها مباشرة.",
-    "guideShortcuts": "الاختصارات: مسافة / → / N التالي، B حفظ، S مشاركة، ? مساعدة، Esc إغلاق، Ctrl/⌘+S تنزيل HTML.",
+    "guideShortcuts": "لوحة المفاتيح: مسافة / → / N للتالي، ← / P للسابق، B للإشارة، S للمشاركة، ? للمساعدة، Esc للإغلاق، Ctrl/⌘+S لحفظ HTML بلا إنترنت.",
     "guidePrivacy": "بدون حسابات، دون رفع بيانات، ودون شبكات CDN خارجية. يعمل دون اتصال.",
     "otherApps": "استكشف تطبيقات TaiOne الأخرى ↗",
     "otherAppsAria": "استكشف تطبيقات TaiOne الأخرى (تفتح في علامة تبويب جديدة)",
-    "copied": "تم نسخ الرابط.",
+    "copied": "تم نسخ المقتطف والرابط.",
     "shareFailed": "تعذّر النسخ. انسخ الرابط من شريط العنوان.",
     "cycleDone": "انتهت المجموعة — أُعيد خلطها.",
     "errorFallback": "حدث خطأ غير متوقع، لكن بطاقاتك المحفوظة لا تزال آمنة.",
@@ -2006,7 +2271,13 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "prevCard": "البطاقة السابقة",
+    "bookmarksOpen": "فتح الإشارات المحفوظة",
+    "filterTitle": "تصفية حسب المجال",
+    "filterAll": "جميع المجالات",
+    "filterAria": "تصفية حسب المجال",
+    "filterChanged": "التصفية:"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2033,13 +2304,13 @@ const messages = {
     "glossNote": "मॉडल नोट अंग्रेज़ी और पारंपरिक चीनी में दिए गए हैं; इंटरफ़ेस 18 भाषाओं में उपलब्ध है।",
     "guideTitle": "उपयोग कैसे करें",
     "guideShuffle": "‘अगला कार्ड’ से सभी 1,000 मॉडल बिना दोहराए शफ़ल क्रम में पढ़ें।",
-    "guideBookmark": "पसंदीदा कार्ड इसी डिवाइस पर सुरक्षित रहते हैं।",
+    "guideBookmark": "कार्ड के कोने से बुकमार्क सहेजें और ऊपर दिए बुकमार्क बटन से कभी भी सूची खोलें—शफ़ल क्रम नहीं बदलेगा।",
     "guideShare": "साझा करें बटन #id लिंक बनाता है जो सीधे यही कार्ड खोलता है।",
-    "guideShortcuts": "कीबोर्ड: Space / → / N अगला, B बुकमार्क, S साझा, ? मदद, Esc बंद, Ctrl/⌘+S HTML सहेजें।",
+    "guideShortcuts": "कीबोर्ड: Space / → / N अगला, ← / P पिछला, B बुकमार्क, S साझा करें, ? सहायता, Esc बंद, Ctrl/⌘+S ऑफ़लाइन HTML सहेजें।",
     "guidePrivacy": "कोई खाता नहीं, कोई अपलोड नहीं, कोई बाहरी CDN नहीं। ऑफ़लाइन चलता है।",
     "otherApps": "TaiOne के अन्य ऐप देखें ↗",
     "otherAppsAria": "TaiOne के अन्य ऐप देखें (नए टैब में खुलेगा)",
-    "copied": "लिंक कॉपी हुआ।",
+    "copied": "उद्धरण और लिंक कॉपी हो गए।",
     "shareFailed": "कॉपी नहीं हो सका। पता बार से लिंक कॉपी करें।",
     "cycleDone": "सभी कार्ड पूरे — फिर से शफ़ल किए गए।",
     "errorFallback": "कोई अनपेक्षित त्रुटि हुई, आपके बुकमार्क सुरक्षित हैं।",
@@ -2080,7 +2351,13 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "prevCard": "पिछला कार्ड",
+    "bookmarksOpen": "सहेजे गए बुकमार्क खोलें",
+    "filterTitle": "विषय के अनुसार फ़िल्टर करें",
+    "filterAll": "सभी विषय",
+    "filterAria": "विषय फ़िल्टर बदलें",
+    "filterChanged": "फ़िल्टर:"
   },
   "bn": {
     "name": "বাংলা",
@@ -2107,13 +2384,13 @@ const messages = {
     "glossNote": "মডেলের বিবরণ ইংরেজি ও প্রথাগত চীনা ভাষায় লেখা; ইন্টারফেস ১৮টি ভাষায়।",
     "guideTitle": "ব্যবহারবিধি",
     "guideShuffle": "‘পরবর্তী কার্ড’ চেপে ১,০০০টি মডেল পুনরাবৃত্তি ছাড়াই শাফেল ক্রমে পড়ুন।",
-    "guideBookmark": "পছন্দের কার্ড কেবল এই ডিভাইসেই সংরক্ষিত থাকে।",
+    "guideBookmark": "কার্ডের কোণা থেকে বুকমার্ক সংরক্ষণ করুন এবং উপরের বুকমার্ক বোতাম থেকে যেকোনো সময় তালিকা খুলুন; শাফল ক্রম অপরিবর্তিত থাকবে।",
     "guideShare": "শেয়ার বাটন #id লিংক তৈরি করে যা সরাসরি একই কার্ড খোলে।",
-    "guideShortcuts": "কীবোর্ড: Space / → / N পরবর্তী, B বুকমার্ক, S শেয়ার, ? সাহায্য, Esc বন্ধ, Ctrl/⌘+S HTML সেভ।",
+    "guideShortcuts": "কীবোর্ড: Space / → / N পরবর্তী, ← / P পূর্ববর্তী, B বুকমার্ক, S শেয়ার, ? সাহায্য, Esc বন্ধ, Ctrl/⌘+S অফলাইন HTML সংরক্ষণ।",
     "guidePrivacy": "কোনো অ্যাকাউন্ট নেই, ডেটা আপলোড নেই, বাহ্যিক CDN নেই। অফলাইনে চলে।",
     "otherApps": "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗",
     "otherAppsAria": "TaiOne-এর অন্যান্য অ্যাপ দেখুন (নতুন ট্যাবে খুলবে)",
-    "copied": "লিংক কপি হয়েছে।",
+    "copied": "উদ্ধৃতি ও লিংক কপি হয়েছে।",
     "shareFailed": "কপি করা যায়নি। ঠিকানা বার থেকে কপি করুন।",
     "cycleDone": "সবগুলো দেখা হয়েছে — আবার শাফেল করা হলো।",
     "errorFallback": "অপ্রত্যাশিত ত্রুটি হয়েছে, তবে সংরক্ষিত কার্ডগুলো নিরাপদ আছে।",
@@ -2154,7 +2431,13 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "prevCard": "আগের কার্ড",
+    "bookmarksOpen": "সংরক্ষিত বুকমার্ক খুলুন",
+    "filterTitle": "বিষয় অনুযায়ী ফিল্টার",
+    "filterAll": "সব বিষয়",
+    "filterAria": "বিষয় ফিল্টার পরিবর্তন করুন",
+    "filterChanged": "ফিল্টার:"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2181,13 +2464,13 @@ const messages = {
     "glossNote": "Catatan model tersedia dalam bahasa Inggris dan Mandarin Tradisional; antarmuka mendukung 18 bahasa.",
     "guideTitle": "Cara pakai",
     "guideShuffle": "Ketuk Kartu berikutnya untuk menelusuri 1,000 model secara acak tanpa pengulangan.",
-    "guideBookmark": "Marka tersimpan hanya di perangkat ini dan dapat dibuka kapan saja dari sini.",
+    "guideBookmark": "Simpan favorit di sudut kartu dan buka daftarnya kapan saja lewat tombol marka di atas tanpa mengubah urutan dek.",
     "guideShare": "Bagikan membuat tautan #id yang langsung membuka kartu yang sama.",
-    "guideShortcuts": "Pintasan: Spasi / → / N lanjut, B marka, S bagikan, ? bantuan, Esc tutup, Ctrl/⌘+S simpan HTML.",
+    "guideShortcuts": "Papan ketik: Spasi / → / N berikutnya, ← / P sebelumnya, B marka, S bagikan, ? bantuan, Esc tutup, Ctrl/⌘+S simpan HTML luring.",
     "guidePrivacy": "Tanpa akun, tanpa unggah data, tanpa CDN eksternal. Bisa offline.",
     "otherApps": "Lihat aplikasi lain TaiOne ↗",
     "otherAppsAria": "Lihat aplikasi lain TaiOne (tab baru)",
-    "copied": "Tautan disalin.",
+    "copied": "Kutipan dan tautan disalin.",
     "shareFailed": "Gagal menyalin. Salin alamat dari bilah browser.",
     "cycleDone": "Semua kartu selesai — diacak ulang.",
     "errorFallback": "Terjadi kesalahan tak terduga, tetapi marka Anda tetap aman.",
@@ -2228,7 +2511,13 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "prevCard": "Kartu sebelumnya",
+    "bookmarksOpen": "Buka marka tersimpan",
+    "filterTitle": "Filter berdasarkan bidang",
+    "filterAll": "Semua bidang",
+    "filterAria": "Filter berdasarkan bidang",
+    "filterChanged": "Filter:"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2255,13 +2544,13 @@ const messages = {
     "glossNote": "Nội dung mô hình viết bằng tiếng Anh và tiếng Trung phồn thể; giao diện hỗ trợ 18 ngôn ngữ.",
     "guideTitle": "Cách dùng",
     "guideShuffle": "Chạm Thẻ tiếp theo để duyệt hết 1,000 mô hình theo thứ tự xáo trộn không lặp.",
-    "guideBookmark": "Thẻ yêu thích chỉ lưu cục bộ trên thiết bị này.",
+    "guideBookmark": "Đánh dấu ở góc thẻ và mở danh sách bất cứ lúc nào từ nút dấu trang phía trên mà không làm xáo trộn tiến độ rút thẻ.",
     "guideShare": "Nút chia sẻ tạo liên kết #id mở thẳng đúng thẻ đó.",
-    "guideShortcuts": "Phím tắt: Space / → / N tiếp, B lưu, S chia sẻ, ? trợ giúp, Esc đóng, Ctrl/⌘+S lưu HTML.",
+    "guideShortcuts": "Phím tắt: Space / → / N thẻ tiếp, ← / P thẻ trước, B đánh dấu, S chia sẻ, ? trợ giúp, Esc đóng, Ctrl/⌘+S lưu HTML ngoại tuyến.",
     "guidePrivacy": "Không tài khoản, không tải dữ liệu lên, không CDN ngoài. Dùng ngoại tuyến.",
     "otherApps": "Xem ứng dụng khác của TaiOne ↗",
     "otherAppsAria": "Xem ứng dụng khác của TaiOne (mở thẻ mới)",
-    "copied": "Đã sao chép liên kết.",
+    "copied": "Đã sao chép trích dẫn và liên kết.",
     "shareFailed": "Không thể sao chép. Hãy chép URL trên thanh địa chỉ.",
     "cycleDone": "Đã hết bộ thẻ — đã xáo trộn lại.",
     "errorFallback": "Đã xảy ra lỗi ngoài ý muốn nhưng dấu trang của bạn vẫn an toàn.",
@@ -2302,7 +2591,13 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "prevCard": "Thẻ trước",
+    "bookmarksOpen": "Mở dấu trang đã lưu",
+    "filterTitle": "Lọc theo lĩnh vực",
+    "filterAll": "Tất cả lĩnh vực",
+    "filterAria": "Chuyển bộ lọc lĩnh vực",
+    "filterChanged": "Đang lọc:"
   },
   "th": {
     "name": "ไทย",
@@ -2329,13 +2624,13 @@ const messages = {
     "glossNote": "เนื้อหาโมเดลเขียนเป็นภาษาอังกฤษและจีนตัวเต็ม ส่วนหน้าจอและคู่มือรองรับ 18 ภาษา",
     "guideTitle": "วิธีใช้งาน",
     "guideShuffle": "แตะการ์ดถัดไปเพื่ออ่านครบทั้ง 1,000 โมเดลแบบสุ่มโดยไม่ซ้ำจนครบรอบ",
-    "guideBookmark": "การ์ดที่บันทึกจะเก็บไว้เฉพาะในอุปกรณ์นี้เท่านั้น",
+    "guideBookmark": "บันทึกการ์ดที่มุมการ์ดและเปิดรายการได้ทุกเมื่อจากปุ่มบุ๊กมาร์กด้านบน โดยไม่กระทบลำดับการสุ่ม",
     "guideShare": "ปุ่มแชร์จะสร้างลิงก์ #id ที่เปิดการ์ดใบเดียวกันได้ทันที",
-    "guideShortcuts": "คีย์ลัด: Space / → / N ถัดไป, B บันทึก, S แชร์, ? วิธีใช้, Esc ปิด, Ctrl/⌘+S บันทึก HTML",
+    "guideShortcuts": "คีย์บอร์ด: Space / → / N ถัดไป, ← / P ก่อนหน้า, B บุ๊กมาร์ก, S แชร์, ? ช่วยเหลือ, Esc ปิด, Ctrl/⌘+S บันทึก HTML ออฟไลน์",
     "guidePrivacy": "ไม่ต้องมีบัญชี ไม่อัปโหลดข้อมูล ไม่มี CDN ภายนอก ใช้งานออฟไลน์ได้",
     "otherApps": "ดูแอปอื่นของ TaiOne ↗",
     "otherAppsAria": "ดูแอปอื่นของ TaiOne (เปิดแท็บใหม่)",
-    "copied": "คัดลอกลิงก์แล้ว",
+    "copied": "คัดลอกข้อความและลิงก์แล้ว",
     "shareFailed": "คัดลอกไม่สำเร็จ โปรดคัดลอกจากแถบที่อยู่",
     "cycleDone": "ครบทั้งสำรับแล้ว — สับใหม่เรียบร้อย",
     "errorFallback": "เกิดข้อผิดพลาดที่ไม่คาดคิด แต่ข้อมูลที่บันทึกไว้ยังปลอดภัย",
@@ -2376,10 +2671,15 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "prevCard": "การ์ดก่อนหน้า",
+    "bookmarksOpen": "เปิดบุ๊กมาร์กที่บันทึกไว้",
+    "filterTitle": "กรองตามหมวดหมู่",
+    "filterAll": "ทุกหมวดหมู่",
+    "filterAria": "สลับตัวกรองหมวดหมู่",
+    "filterChanged": "ตัวกรอง:"
   }
 };
-
 function matchLanguage(tag) {
   if (!tag) return;
   const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
@@ -3413,9 +3713,11 @@ if (typeof module !== 'undefined') module.exports = { MENTAL_BULLETS };
 'use strict';
 
 // Mental Bullets — minimal index-card deck with full-cycle Fisher-Yates shuffle,
-// local bookmarks, #id deep linking, crisp card-flick sound, and 18-language shell.
+// previous-card history, isolated bookmark/deep-link viewing, domain filtering,
+// rich quote+link sharing, crisp card-flick sound, and 18-language shell.
 const STORAGE_KEY = 'mental-bullets:state:v1';
 const SCHEMA_VERSION = 1;
+const MAX_HISTORY = 200;
 const BULLETS = typeof MENTAL_BULLETS !== 'undefined' ? MENTAL_BULLETS : [];
 const BULLET_BY_ID = new Map(BULLETS.map(b => [b.id, b]));
 const TAG_CODES = {
@@ -3428,19 +3730,23 @@ const TAG_CODES = {
   complexity: 'CPX',
   decision: 'DEC'
 };
+const TAG_LIST = Object.keys(TAG_CODES);
 
 let state = {
   schemaVersion: SCHEMA_VERSION,
   lang: '',
   sound: true,
   bilingual: false,
+  filterTag: '',
   deck: [],
   cursor: 0,
+  filterCursor: 0,
   bookmarks: []
 };
 
 let currentLang = 'en';
 let activeBulletId = '';
+let historyStack = [];
 let audioCtx = null;
 let toastTimer = null;
 let turnTimer = null;
@@ -3487,6 +3793,34 @@ function shuffledIds(avoidFirstId) {
   return arr;
 }
 
+function reshuffleTagSubset(tag, avoidFirstId) {
+  const positions = [];
+  const ids = [];
+  for (let i = 0; i < state.deck.length; i++) {
+    const id = state.deck[i];
+    if (BULLET_BY_ID.get(id)?.tag === tag) {
+      positions.push(i);
+      ids.push(id);
+    }
+  }
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  if (avoidFirstId && ids.length > 1 && ids[0] === avoidFirstId) {
+    const swap = 1 + Math.floor(Math.random() * (ids.length - 1));
+    [ids[0], ids[swap]] = [ids[swap], ids[0]];
+  }
+  for (let i = 0; i < positions.length; i++) {
+    state.deck[positions[i]] = ids[i];
+  }
+}
+
+function getFilteredDeck(tag) {
+  if (!tag) return state.deck;
+  return state.deck.filter(id => BULLET_BY_ID.get(id)?.tag === tag);
+}
+
 function sanitizeDeck(deck) {
   if (!Array.isArray(deck) || deck.length !== BULLETS.length) return null;
   const seen = new Set();
@@ -3505,6 +3839,9 @@ function loadState() {
     }
     if (typeof saved.sound === 'boolean') state.sound = saved.sound;
     if (typeof saved.bilingual === 'boolean') state.bilingual = saved.bilingual;
+    if (typeof saved.filterTag === 'string' && (!saved.filterTag || Object.hasOwn(TAG_CODES, saved.filterTag))) {
+      state.filterTag = saved.filterTag;
+    }
     if (Array.isArray(saved.bookmarks)) {
       const unique = [];
       const seen = new Set();
@@ -3522,11 +3859,18 @@ function loadState() {
       if (Number.isInteger(saved.cursor) && saved.cursor >= 0 && saved.cursor < cleanDeck.length) {
         state.cursor = saved.cursor;
       }
+      if (state.filterTag) {
+        const subLen = getFilteredDeck(state.filterTag).length;
+        if (Number.isInteger(saved.filterCursor) && saved.filterCursor >= 0 && saved.filterCursor < subLen) {
+          state.filterCursor = saved.filterCursor;
+        }
+      }
     }
   }
   if (!state.deck.length && BULLETS.length) {
     state.deck = shuffledIds();
     state.cursor = 0;
+    state.filterCursor = 0;
   }
 }
 
@@ -3542,9 +3886,21 @@ function glossKey(lang) {
   return lang === 'zh-TW' ? 'zh' : 'en';
 }
 
-function padIndex(n) {
-  const width = Math.max(4, String(BULLETS.length).length);
+function padIndex(n, total) {
+  const base = total || BULLETS.length;
+  const width = base >= 1000 ? Math.max(4, String(base).length) : Math.max(3, String(base).length);
   return String(n).padStart(width, '0');
+}
+
+function hideToast() {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+  try {
+    if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) {
+      toast.hidePopover();
+    }
+  } catch {}
+  toast.hidden = true;
 }
 
 function showToast(text, onUndo) {
@@ -3560,10 +3916,30 @@ function showToast(text, onUndo) {
     undoBtn.textContent = messages[currentLang].bookmarkUndo;
   }
   toast.hidden = false;
+  try {
+    if (typeof toast.showPopover === 'function') {
+      if (toast.matches(':popover-open')) toast.hidePopover();
+      toast.showPopover();
+    }
+  } catch {}
   toastTimer = setTimeout(() => {
-    toast.hidden = true;
+    hideToast();
     undoAction = null;
   }, undoAction ? 3600 : 1900);
+}
+
+function updatePrevBtn() {
+  const prevBtn = document.getElementById('prevBtn');
+  if (!prevBtn) return;
+  prevBtn.disabled = historyStack.length === 0;
+}
+
+function pushHistory(id) {
+  if (!id || !BULLET_BY_ID.has(id)) return;
+  if (historyStack.length && historyStack[historyStack.length - 1] === id) return;
+  historyStack.push(id);
+  if (historyStack.length > MAX_HISTORY) historyStack.shift();
+  updatePrevBtn();
 }
 
 // Crisp index-card flick + muted low mechanical tap (synthesized, zero external audio).
@@ -3647,13 +4023,29 @@ function renderCard(item, animate) {
     const t = messages[currentLang];
     const gk = glossKey(currentLang);
     const altKey = gk === 'zh' ? 'en' : 'zh';
-    const deckPos = state.deck.indexOf(item.id);
-    const idxNum = deckPos >= 0 ? deckPos + 1 : 1;
+
+    let idxNum = 1;
+    let totalNum = BULLETS.length;
+    if (state.filterTag && item.tag === state.filterTag) {
+      const subDeck = getFilteredDeck(state.filterTag);
+      const subPos = subDeck.indexOf(item.id);
+      idxNum = subPos >= 0 ? subPos + 1 : 1;
+      totalNum = subDeck.length;
+    } else {
+      const deckPos = state.deck.indexOf(item.id);
+      idxNum = deckPos >= 0 ? deckPos + 1 : 1;
+    }
+
     const code = TAG_CODES[item.tag] || 'GEN';
     const tagLabel = t['tag_' + item.tag] || item.tag;
 
-    document.getElementById('cardIndex').textContent = padIndex(idxNum) + ' / ' + padIndex(BULLETS.length);
-    document.getElementById('cardTag').textContent = '[' + code + '] ' + tagLabel;
+    document.getElementById('cardIndex').textContent = padIndex(idxNum, totalNum) + ' / ' + padIndex(totalNum, totalNum);
+    const cardTagEl = document.getElementById('cardTag');
+    if (cardTagEl) {
+      cardTagEl.textContent = '[' + code + '] ' + tagLabel;
+      cardTagEl.classList.toggle('is-filtered', state.filterTag === item.tag && Boolean(state.filterTag));
+      cardTagEl.setAttribute('aria-label', t.filterAria + ': ' + tagLabel);
+    }
     document.getElementById('cardOrigin').textContent = item.origin[gk];
     document.getElementById('bulletTitle').textContent = item.title[gk];
 
@@ -3684,6 +4076,7 @@ function renderCard(item, animate) {
       bmBtn.setAttribute('aria-pressed', String(isSaved));
       bmBtn.setAttribute('aria-label', isSaved ? t.bookmarkRemove : t.bookmarkAdd);
     }
+    updatePrevBtn();
   };
 
   const reduceMotion = typeof matchMedia === 'function' &&
@@ -3700,10 +4093,22 @@ function renderCard(item, animate) {
   }, 95);
 }
 
+function updateBookmarkBadge() {
+  const btn = document.getElementById('bookmarksOpen');
+  const badge = document.getElementById('bookmarkBadge');
+  const n = state.bookmarks.length;
+  if (btn) btn.classList.toggle('has-saved', n > 0);
+  if (badge) {
+    badge.textContent = String(n);
+    badge.hidden = n === 0;
+  }
+}
+
 function renderBookmarks() {
   const list = document.getElementById('bookmarkList');
   const empty = document.getElementById('bookmarkEmpty');
   const count = document.getElementById('bookmarkCount');
+  updateBookmarkBadge();
   if (!list || !empty || !count) return;
 
   const t = messages[currentLang];
@@ -3727,14 +4132,13 @@ function renderBookmarks() {
     sub.textContent = item.origin[gk] + ' — ' + item.bullet[gk];
     jump.append(title, sub);
     jump.addEventListener('click', () => {
-      const idx = state.deck.indexOf(id);
-      if (idx >= 0) {
-        state.cursor = idx;
-        writeStorage();
+      if (activeBulletId && activeBulletId !== id) {
+        pushHistory(activeBulletId);
       }
+      // Viewing a bookmark never overwrites state.cursor or state.filterCursor.
       renderCard(item, true);
       updateHash(id);
-      const dlg = document.getElementById('helpDialog');
+      const dlg = document.getElementById('bookmarkDialog');
       if (dlg?.open) dlg.close();
     });
 
@@ -3747,6 +4151,82 @@ function renderBookmarks() {
 
     li.append(jump, del);
     list.append(li);
+  }
+}
+
+function renderTagOptions() {
+  const container = document.getElementById('tagList');
+  if (!container) return;
+  const t = messages[currentLang];
+  container.replaceChildren();
+
+  const makeOption = (tagKey, code, label, count, isAll) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = isAll ? 'tag-option tag-option-all' : 'tag-option';
+    const selected = state.filterTag === tagKey;
+    btn.setAttribute('aria-pressed', String(selected));
+
+    const main = document.createElement('span');
+    main.className = 'tag-option-main';
+    const codeEl = document.createElement('span');
+    codeEl.className = 'tag-option-code';
+    codeEl.textContent = '[' + code + ']';
+    const labelEl = document.createElement('span');
+    labelEl.textContent = label;
+    main.append(codeEl, labelEl);
+
+    const countEl = document.createElement('span');
+    countEl.className = 'tag-option-count';
+    countEl.dir = 'ltr';
+    countEl.textContent = String(count);
+
+    btn.append(main, countEl);
+    btn.addEventListener('click', () => selectDomainFilter(tagKey));
+    return btn;
+  };
+
+  container.append(makeOption('', 'ALL', t.filterAll, BULLETS.length, true));
+  for (const tag of TAG_LIST) {
+    const count = BULLETS.filter(b => b.tag === tag).length;
+    container.append(makeOption(tag, TAG_CODES[tag], t['tag_' + tag] || tag, count, false));
+  }
+}
+
+function selectDomainFilter(tagKey) {
+  const nextTag = tagKey && Object.hasOwn(TAG_CODES, tagKey) ? tagKey : '';
+  const changed = state.filterTag !== nextTag;
+  state.filterTag = nextTag;
+
+  const dlg = document.getElementById('tagDialog');
+  if (dlg?.open) dlg.close();
+
+  const t = messages[currentLang];
+  const currentItem = BULLET_BY_ID.get(activeBulletId);
+  if (nextTag) {
+    const subDeck = getFilteredDeck(nextTag);
+    if (changed) state.filterCursor = 0;
+    writeStorage();
+    if (!currentItem || currentItem.tag !== nextTag) {
+      const targetId = subDeck[state.filterCursor] || subDeck[0];
+      const targetItem = BULLET_BY_ID.get(targetId);
+      if (targetItem) {
+        if (activeBulletId && activeBulletId !== targetItem.id) pushHistory(activeBulletId);
+        playCardSound();
+        renderCard(targetItem, true);
+        updateHash(targetItem.id);
+      }
+    } else {
+      const idx = subDeck.indexOf(currentItem.id);
+      if (idx >= 0) state.filterCursor = idx;
+      writeStorage();
+      renderCard(currentItem, false);
+    }
+    if (changed) showToast(t.filterChanged + ' ' + (t['tag_' + nextTag] || nextTag));
+  } else {
+    writeStorage();
+    if (currentItem) renderCard(currentItem, false);
+    if (changed) showToast(t.filterChanged + ' ' + t.filterAll);
   }
 }
 
@@ -3791,16 +4271,25 @@ function applyLanguage(lang) {
     langSelect.setAttribute('aria-label', t.language);
     langSelect.value = state.lang;
   }
+  const bookmarksOpen = document.getElementById('bookmarksOpen');
+  if (bookmarksOpen) bookmarksOpen.setAttribute('aria-label', t.bookmarksOpen);
   const helpBtn = document.getElementById('help');
   if (helpBtn) helpBtn.setAttribute('aria-label', t.help);
+  const prevBtn = document.getElementById('prevBtn');
+  if (prevBtn) prevBtn.setAttribute('aria-label', t.prevCard);
   const closeBtn = document.getElementById('close');
   if (closeBtn) closeBtn.setAttribute('aria-label', t.close);
+  const bmClose = document.getElementById('bookmarkClose');
+  if (bmClose) bmClose.setAttribute('aria-label', t.close);
+  const tagClose = document.getElementById('tagClose');
+  if (tagClose) tagClose.setAttribute('aria-label', t.close);
   const otherApps = document.getElementById('otherApps');
   if (otherApps) otherApps.setAttribute('aria-label', t.otherAppsAria);
 
   updateFeedbackLink();
   updatePrefsUI();
   renderBookmarks();
+  renderTagOptions();
 
   const currentItem = BULLET_BY_ID.get(activeBulletId) || BULLET_BY_ID.get(state.deck[state.cursor]) || BULLETS[0];
   renderCard(currentItem, false);
@@ -3839,18 +4328,68 @@ function updateHash(id) {
 function drawNext() {
   if (!BULLETS.length) return;
   const lastId = activeBulletId || state.deck[state.cursor];
-  let nextCursor = state.cursor + 1;
-  if (nextCursor >= state.deck.length) {
-    state.deck = shuffledIds(lastId);
-    nextCursor = 0;
-    showToast(messages[currentLang].cycleDone);
+  let nextItem = null;
+
+  if (state.filterTag) {
+    let subDeck = getFilteredDeck(state.filterTag);
+    if (!subDeck.length) {
+      state.filterTag = '';
+    } else {
+      let nextCursor = state.filterCursor + 1;
+      if (nextCursor >= subDeck.length) {
+        reshuffleTagSubset(state.filterTag, lastId);
+        subDeck = getFilteredDeck(state.filterTag);
+        nextCursor = 0;
+        showToast(messages[currentLang].cycleDone);
+      }
+      if (subDeck.length > 1 && subDeck[nextCursor] === activeBulletId) {
+        nextCursor = (nextCursor + 1) % subDeck.length;
+      }
+      state.filterCursor = nextCursor;
+      nextItem = BULLET_BY_ID.get(subDeck[state.filterCursor]) || BULLETS[0];
+    }
   }
-  state.cursor = nextCursor;
-  const nextItem = BULLET_BY_ID.get(state.deck[state.cursor]) || BULLETS[0];
+
+  if (!nextItem) {
+    let nextCursor = state.cursor + 1;
+    if (nextCursor >= state.deck.length) {
+      state.deck = shuffledIds(lastId);
+      nextCursor = 0;
+      showToast(messages[currentLang].cycleDone);
+    }
+    if (state.deck.length > 1 && state.deck[nextCursor] === activeBulletId) {
+      nextCursor = (nextCursor + 1) % state.deck.length;
+    }
+    state.cursor = nextCursor;
+    nextItem = BULLET_BY_ID.get(state.deck[state.cursor]) || BULLETS[0];
+  }
+
+  if (activeBulletId && nextItem && activeBulletId !== nextItem.id) {
+    pushHistory(activeBulletId);
+  }
   writeStorage();
   playCardSound();
   renderCard(nextItem, true);
   updateHash(nextItem.id);
+}
+
+function drawPrev() {
+  if (!historyStack.length) return;
+  let prevId = '';
+  while (historyStack.length) {
+    const candidate = historyStack.pop();
+    if (candidate && candidate !== activeBulletId && BULLET_BY_ID.has(candidate)) {
+      prevId = candidate;
+      break;
+    }
+  }
+  updatePrevBtn();
+  if (!prevId) return;
+  const prevItem = BULLET_BY_ID.get(prevId);
+  if (!prevItem) return;
+  playCardSound();
+  renderCard(prevItem, true);
+  updateHash(prevItem.id);
 }
 
 function toggleBookmark() {
@@ -3914,6 +4453,13 @@ function buildShareURL(item) {
   return 'https://peterkuo.github.io/mental-bullets/#' + encodeURIComponent(item.id);
 }
 
+function buildShareCopyText(item, url, gk) {
+  if (gk === 'zh') {
+    return '【' + item.title.zh + '】' + item.bullet.zh + '\n' + url;
+  }
+  return '[' + item.title.en + '] ' + item.bullet.en + '\n' + url;
+}
+
 async function shareCurrentCard() {
   const item = BULLET_BY_ID.get(activeBulletId);
   if (!item) return;
@@ -3921,6 +4467,7 @@ async function shareCurrentCard() {
   const url = buildShareURL(item);
   const gk = glossKey(currentLang);
   const text = item.title[gk] + ' — ' + item.bullet[gk];
+  const clipboardPayload = buildShareCopyText(item, url, gk);
 
   if (navigator.share) {
     try {
@@ -3932,14 +4479,14 @@ async function shareCurrentCard() {
   }
   if (navigator.clipboard?.writeText) {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(clipboardPayload);
       showToast(messages[currentLang].copied);
       return;
     } catch {
       // Fall through to execCommand fallback.
     }
   }
-  if (copyFallback(url)) {
+  if (copyFallback(clipboardPayload)) {
     showToast(messages[currentLang].copied);
   } else {
     showToast(messages[currentLang].shareFailed);
@@ -3961,21 +4508,43 @@ function showErrorEscape() {
   if (banner) banner.hidden = false;
 }
 
+function hasOpenDialog() {
+  return ['helpDialog', 'bookmarkDialog', 'tagDialog'].some(id => document.getElementById(id)?.open);
+}
+
+function bindDialogBackdrop(id) {
+  document.getElementById(id)?.addEventListener('click', event => {
+    const dlg = event.currentTarget;
+    if (event.target === dlg) dlg.close();
+  });
+}
+
 function bindEvents() {
   document.getElementById('nextBtn')?.addEventListener('click', drawNext);
+  document.getElementById('prevBtn')?.addEventListener('click', drawPrev);
   document.getElementById('shareBtn')?.addEventListener('click', shareCurrentCard);
   document.getElementById('bookmarkBtn')?.addEventListener('click', toggleBookmark);
 
-  document.getElementById('help')?.addEventListener('click', () => {
+  document.getElementById('bookmarksOpen')?.addEventListener('click', () => {
     renderBookmarks();
+    const dlg = document.getElementById('bookmarkDialog');
+    if (dlg && !dlg.open) dlg.showModal();
+  });
+
+  document.getElementById('cardTag')?.addEventListener('click', () => {
+    renderTagOptions();
+    const dlg = document.getElementById('tagDialog');
+    if (dlg && !dlg.open) dlg.showModal();
+  });
+
+  document.getElementById('help')?.addEventListener('click', () => {
     const dlg = document.getElementById('helpDialog');
     if (dlg && !dlg.open) dlg.showModal();
   });
 
-  document.getElementById('helpDialog')?.addEventListener('click', event => {
-    const dlg = event.currentTarget;
-    if (event.target === dlg) dlg.close();
-  });
+  bindDialogBackdrop('helpDialog');
+  bindDialogBackdrop('bookmarkDialog');
+  bindDialogBackdrop('tagDialog');
 
   document.getElementById('language')?.addEventListener('change', event => {
     const chosen = event.currentTarget.value;
@@ -4004,7 +4573,7 @@ function bindEvents() {
       const fn = undoAction;
       undoAction = null;
       if (toastTimer) clearTimeout(toastTimer);
-      document.getElementById('toast').hidden = true;
+      hideToast();
       fn();
     }
   });
@@ -4018,14 +4587,38 @@ function bindEvents() {
   window.addEventListener('hashchange', () => {
     const target = readHashBullet();
     if (target && target.id !== activeBulletId) {
-      const idx = state.deck.indexOf(target.id);
-      if (idx >= 0) {
-        state.cursor = idx;
-        writeStorage();
-      }
+      if (activeBulletId) pushHistory(activeBulletId);
+      // Hash navigation never overwrites state.cursor or state.filterCursor.
       renderCard(target, true);
     }
   });
+
+  // Light horizontal swipe on the card for one-handed mobile back/next navigation.
+  const cardEl = document.getElementById('card');
+  if (cardEl) {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchTracking = false;
+    cardEl.addEventListener('touchstart', event => {
+      if (event.touches.length !== 1 || hasOpenDialog()) return;
+      touchStartX = event.touches[0].clientX;
+      touchStartY = event.touches[0].clientY;
+      touchTracking = true;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', event => {
+      if (!touchTracking || event.changedTouches.length !== 1) return;
+      touchTracking = false;
+      const sel = typeof getSelection === 'function' ? String(getSelection() || '') : '';
+      if (sel.trim()) return;
+      const dx = event.changedTouches[0].clientX - touchStartX;
+      const dy = event.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      const isRtl = document.documentElement.dir === 'rtl';
+      const goPrev = isRtl ? dx < 0 : dx > 0;
+      if (goPrev) drawPrev();
+      else drawNext();
+    }, { passive: true });
+  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && audioCtx && audioCtx.state === 'running') {
@@ -4039,23 +4632,30 @@ function bindEvents() {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
     const tag = event.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    const dlg = document.getElementById('helpDialog');
+    const helpDlg = document.getElementById('helpDialog');
 
     if (event.key === '?' || (event.shiftKey && event.key === '/')) {
       event.preventDefault();
-      if (dlg?.open) dlg.close();
-      else { renderBookmarks(); dlg?.showModal(); }
+      if (helpDlg?.open) helpDlg.close();
+      else if (!hasOpenDialog()) helpDlg?.showModal();
       return;
     }
-    if (dlg?.open) return;
+    if (hasOpenDialog()) return;
 
     if (event.key === 'ArrowRight' || event.key === ' ') {
       if (tag === 'BUTTON' || tag === 'A') return;
       event.preventDefault();
       drawNext();
+    } else if (event.key === 'ArrowLeft') {
+      if (tag === 'BUTTON' || tag === 'A') return;
+      event.preventDefault();
+      drawPrev();
     } else if (event.key === 'n' || event.key === 'N') {
       event.preventDefault();
       drawNext();
+    } else if (event.key === 'p' || event.key === 'P') {
+      event.preventDefault();
+      drawPrev();
     } else if (event.key === 'b' || event.key === 'B') {
       event.preventDefault();
       toggleBookmark();
@@ -4076,9 +4676,11 @@ function init() {
 
   const hashed = readHashBullet();
   if (hashed) {
+    // Deep link opens the requested card without overwriting the main shuffle cursor.
     activeBulletId = hashed.id;
-    const idx = state.deck.indexOf(hashed.id);
-    if (idx >= 0) state.cursor = idx;
+  } else if (state.filterTag) {
+    const subDeck = getFilteredDeck(state.filterTag);
+    activeBulletId = subDeck[state.filterCursor] || subDeck[0] || state.deck[state.cursor] || BULLETS[0]?.id || '';
   } else {
     activeBulletId = state.deck[state.cursor] || BULLETS[0]?.id || '';
   }

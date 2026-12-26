@@ -149,6 +149,32 @@ body {
   background-color: #ffffff;
 }
 
+.bookmarks-open-btn {
+  gap: 5px;
+  padding-inline: 10px;
+}
+
+.bookmarks-open-btn.has-saved {
+  color: var(--pin);
+  border-color: rgba(158, 71, 51, 0.32);
+}
+
+.bookmarks-open-btn.has-saved svg {
+  fill: var(--pin);
+}
+
+.bookmark-badge {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.bookmark-badge[hidden] {
+  display: none;
+}
+
 /* --- Main Cool-Gray Index Note Card --- */
 .stage {
   display: flex;
@@ -200,8 +226,38 @@ body {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 6px 10px;
   min-width: 0;
+}
+
+.card-prev-btn {
+  min-width: 38px;
+  min-height: 38px;
+  margin-inline-start: -10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.card-prev-btn:hover:not(:disabled) {
+  color: var(--ink);
+  background-color: rgba(26, 32, 40, 0.06);
+}
+
+.card-prev-btn:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+[dir="rtl"] .card-prev-btn svg {
+  transform: scaleX(-1);
 }
 
 .card-index {
@@ -224,11 +280,40 @@ body {
   background-color: rgba(44, 66, 87, 0.06);
   border: 1px solid rgba(44, 66, 87, 0.24);
   border-radius: 4px;
-  padding: 2px 8px;
+  padding: 4px 8px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.card-tag::after {
+  content: "▾";
+  font-size: 0.78em;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.card-tag:hover {
+  background-color: rgba(44, 66, 87, 0.13);
+  border-color: rgba(44, 66, 87, 0.42);
+}
+
+.card-tag.is-filtered {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.card-tag.is-filtered:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .bookmark-btn {
@@ -404,11 +489,12 @@ body {
   outline-offset: 2px;
 }
 
-/* --- Non-shifting Toast --- */
+/* --- Non-shifting Toast (Top-Layer Popover safe over <dialog>) --- */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 82px) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   background-color: var(--ink);
   color: var(--surface);
@@ -533,6 +619,83 @@ dialog::backdrop {
 
 .section-head h3 {
   margin: 0;
+}
+
+.dialog-title-group {
+  margin-bottom: 0;
+}
+
+.dialog-section-plain {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
+.compact-dialog {
+  width: min(460px, calc(100vw - 24px));
+}
+
+.tag-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tag-option {
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background-color: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tag-option:hover {
+  border-color: var(--line-strong);
+  background-color: #ffffff;
+}
+
+.tag-option.tag-option-all {
+  grid-column: 1 / -1;
+}
+
+.tag-option[aria-pressed="true"] {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.tag-option-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-option-code {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.tag-option-count {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+  flex-shrink: 0;
 }
 
 .count-pill {
@@ -825,7 +988,11 @@ dialog details pre {
 
   .card-tag {
     font-size: 0.68rem;
-    padding: 2px 6px;
+    padding: 3px 6px;
+  }
+
+  .tag-list {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -870,7 +1037,7 @@ dialog details pre {
 
 /* --- Respect Reduced Motion --- */
 @media (prefers-reduced-motion: reduce) {
-  .paper-card, .btn, .icon-btn, .bookmark-btn {
+  .paper-card, .btn, .icon-btn, .bookmark-btn, .card-prev-btn, .card-tag, .tag-option {
     transition: none;
   }
   .paper-card.is-turning {

@@ -1,9 +1,11 @@
 'use strict';
 
 // Mental Bullets — minimal index-card deck with full-cycle Fisher-Yates shuffle,
-// local bookmarks, #id deep linking, crisp card-flick sound, and 18-language shell.
+// previous-card history, isolated bookmark/deep-link viewing, domain filtering,
+// rich quote+link sharing, crisp card-flick sound, and 18-language shell.
 const STORAGE_KEY = 'mental-bullets:state:v1';
 const SCHEMA_VERSION = 1;
+const MAX_HISTORY = 200;
 const BULLETS = typeof MENTAL_BULLETS !== 'undefined' ? MENTAL_BULLETS : [];
 const BULLET_BY_ID = new Map(BULLETS.map(b => [b.id, b]));
 const TAG_CODES = {
@@ -16,19 +18,23 @@ const TAG_CODES = {
   complexity: 'CPX',
   decision: 'DEC'
 };
+const TAG_LIST = Object.keys(TAG_CODES);
 
 let state = {
   schemaVersion: SCHEMA_VERSION,
   lang: '',
   sound: true,
   bilingual: false,
+  filterTag: '',
   deck: [],
   cursor: 0,
+  filterCursor: 0,
   bookmarks: []
 };
 
 let currentLang = 'en';
 let activeBulletId = '';
+let historyStack = [];
 let audioCtx = null;
 let toastTimer = null;
 let turnTimer = null;
@@ -75,6 +81,34 @@ function shuffledIds(avoidFirstId) {
   return arr;
 }
 
+function reshuffleTagSubset(tag, avoidFirstId) {
+  const positions = [];
+  const ids = [];
+  for (let i = 0; i < state.deck.length; i++) {
+    const id = state.deck[i];
+    if (BULLET_BY_ID.get(id)?.tag === tag) {
+      positions.push(i);
+      ids.push(id);
+    }
+  }
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  if (avoidFirstId && ids.length > 1 && ids[0] === avoidFirstId) {
+    const swap = 1 + Math.floor(Math.random() * (ids.length - 1));
+    [ids[0], ids[swap]] = [ids[swap], ids[0]];
+  }
+  for (let i = 0; i < positions.length; i++) {
+    state.deck[positions[i]] = ids[i];
+  }
+}
+
+function getFilteredDeck(tag) {
+  if (!tag) return state.deck;
+  return state.deck.filter(id => BULLET_BY_ID.get(id)?.tag === tag);
+}
+
 function sanitizeDeck(deck) {
   if (!Array.isArray(deck) || deck.length !== BULLETS.length) return null;
   const seen = new Set();
@@ -93,6 +127,9 @@ function loadState() {
     }
     if (typeof saved.sound === 'boolean') state.sound = saved.sound;
     if (typeof saved.bilingual === 'boolean') state.bilingual = saved.bilingual;
+    if (typeof saved.filterTag === 'string' && (!saved.filterTag || Object.hasOwn(TAG_CODES, saved.filterTag))) {
+      state.filterTag = saved.filterTag;
+    }
     if (Array.isArray(saved.bookmarks)) {
       const unique = [];
       const seen = new Set();
@@ -110,11 +147,18 @@ function loadState() {
       if (Number.isInteger(saved.cursor) && saved.cursor >= 0 && saved.cursor < cleanDeck.length) {
         state.cursor = saved.cursor;
       }
+      if (state.filterTag) {
+        const subLen = getFilteredDeck(state.filterTag).length;
+        if (Number.isInteger(saved.filterCursor) && saved.filterCursor >= 0 && saved.filterCursor < subLen) {
+          state.filterCursor = saved.filterCursor;
+        }
+      }
     }
   }
   if (!state.deck.length && BULLETS.length) {
     state.deck = shuffledIds();
     state.cursor = 0;
+    state.filterCursor = 0;
   }
 }
 
@@ -130,9 +174,21 @@ function glossKey(lang) {
   return lang === 'zh-TW' ? 'zh' : 'en';
 }
 
-function padIndex(n) {
-  const width = Math.max(4, String(BULLETS.length).length);
+function padIndex(n, total) {
+  const base = total || BULLETS.length;
+  const width = base >= 1000 ? Math.max(4, String(base).length) : Math.max(3, String(base).length);
   return String(n).padStart(width, '0');
+}
+
+function hideToast() {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+  try {
+    if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) {
+      toast.hidePopover();
+    }
+  } catch {}
+  toast.hidden = true;
 }
 
 function showToast(text, onUndo) {
@@ -148,10 +204,30 @@ function showToast(text, onUndo) {
     undoBtn.textContent = messages[currentLang].bookmarkUndo;
   }
   toast.hidden = false;
+  try {
+    if (typeof toast.showPopover === 'function') {
+      if (toast.matches(':popover-open')) toast.hidePopover();
+      toast.showPopover();
+    }
+  } catch {}
   toastTimer = setTimeout(() => {
-    toast.hidden = true;
+    hideToast();
     undoAction = null;
   }, undoAction ? 3600 : 1900);
+}
+
+function updatePrevBtn() {
+  const prevBtn = document.getElementById('prevBtn');
+  if (!prevBtn) return;
+  prevBtn.disabled = historyStack.length === 0;
+}
+
+function pushHistory(id) {
+  if (!id || !BULLET_BY_ID.has(id)) return;
+  if (historyStack.length && historyStack[historyStack.length - 1] === id) return;
+  historyStack.push(id);
+  if (historyStack.length > MAX_HISTORY) historyStack.shift();
+  updatePrevBtn();
 }
 
 // Crisp index-card flick + muted low mechanical tap (synthesized, zero external audio).
@@ -235,13 +311,29 @@ function renderCard(item, animate) {
     const t = messages[currentLang];
     const gk = glossKey(currentLang);
     const altKey = gk === 'zh' ? 'en' : 'zh';
-    const deckPos = state.deck.indexOf(item.id);
-    const idxNum = deckPos >= 0 ? deckPos + 1 : 1;
+
+    let idxNum = 1;
+    let totalNum = BULLETS.length;
+    if (state.filterTag && item.tag === state.filterTag) {
+      const subDeck = getFilteredDeck(state.filterTag);
+      const subPos = subDeck.indexOf(item.id);
+      idxNum = subPos >= 0 ? subPos + 1 : 1;
+      totalNum = subDeck.length;
+    } else {
+      const deckPos = state.deck.indexOf(item.id);
+      idxNum = deckPos >= 0 ? deckPos + 1 : 1;
+    }
+
     const code = TAG_CODES[item.tag] || 'GEN';
     const tagLabel = t['tag_' + item.tag] || item.tag;
 
-    document.getElementById('cardIndex').textContent = padIndex(idxNum) + ' / ' + padIndex(BULLETS.length);
-    document.getElementById('cardTag').textContent = '[' + code + '] ' + tagLabel;
+    document.getElementById('cardIndex').textContent = padIndex(idxNum, totalNum) + ' / ' + padIndex(totalNum, totalNum);
+    const cardTagEl = document.getElementById('cardTag');
+    if (cardTagEl) {
+      cardTagEl.textContent = '[' + code + '] ' + tagLabel;
+      cardTagEl.classList.toggle('is-filtered', state.filterTag === item.tag && Boolean(state.filterTag));
+      cardTagEl.setAttribute('aria-label', t.filterAria + ': ' + tagLabel);
+    }
     document.getElementById('cardOrigin').textContent = item.origin[gk];
     document.getElementById('bulletTitle').textContent = item.title[gk];
 
@@ -272,6 +364,7 @@ function renderCard(item, animate) {
       bmBtn.setAttribute('aria-pressed', String(isSaved));
       bmBtn.setAttribute('aria-label', isSaved ? t.bookmarkRemove : t.bookmarkAdd);
     }
+    updatePrevBtn();
   };
 
   const reduceMotion = typeof matchMedia === 'function' &&
@@ -288,10 +381,22 @@ function renderCard(item, animate) {
   }, 95);
 }
 
+function updateBookmarkBadge() {
+  const btn = document.getElementById('bookmarksOpen');
+  const badge = document.getElementById('bookmarkBadge');
+  const n = state.bookmarks.length;
+  if (btn) btn.classList.toggle('has-saved', n > 0);
+  if (badge) {
+    badge.textContent = String(n);
+    badge.hidden = n === 0;
+  }
+}
+
 function renderBookmarks() {
   const list = document.getElementById('bookmarkList');
   const empty = document.getElementById('bookmarkEmpty');
   const count = document.getElementById('bookmarkCount');
+  updateBookmarkBadge();
   if (!list || !empty || !count) return;
 
   const t = messages[currentLang];
@@ -315,14 +420,13 @@ function renderBookmarks() {
     sub.textContent = item.origin[gk] + ' — ' + item.bullet[gk];
     jump.append(title, sub);
     jump.addEventListener('click', () => {
-      const idx = state.deck.indexOf(id);
-      if (idx >= 0) {
-        state.cursor = idx;
-        writeStorage();
+      if (activeBulletId && activeBulletId !== id) {
+        pushHistory(activeBulletId);
       }
+      // Viewing a bookmark never overwrites state.cursor or state.filterCursor.
       renderCard(item, true);
       updateHash(id);
-      const dlg = document.getElementById('helpDialog');
+      const dlg = document.getElementById('bookmarkDialog');
       if (dlg?.open) dlg.close();
     });
 
@@ -335,6 +439,82 @@ function renderBookmarks() {
 
     li.append(jump, del);
     list.append(li);
+  }
+}
+
+function renderTagOptions() {
+  const container = document.getElementById('tagList');
+  if (!container) return;
+  const t = messages[currentLang];
+  container.replaceChildren();
+
+  const makeOption = (tagKey, code, label, count, isAll) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = isAll ? 'tag-option tag-option-all' : 'tag-option';
+    const selected = state.filterTag === tagKey;
+    btn.setAttribute('aria-pressed', String(selected));
+
+    const main = document.createElement('span');
+    main.className = 'tag-option-main';
+    const codeEl = document.createElement('span');
+    codeEl.className = 'tag-option-code';
+    codeEl.textContent = '[' + code + ']';
+    const labelEl = document.createElement('span');
+    labelEl.textContent = label;
+    main.append(codeEl, labelEl);
+
+    const countEl = document.createElement('span');
+    countEl.className = 'tag-option-count';
+    countEl.dir = 'ltr';
+    countEl.textContent = String(count);
+
+    btn.append(main, countEl);
+    btn.addEventListener('click', () => selectDomainFilter(tagKey));
+    return btn;
+  };
+
+  container.append(makeOption('', 'ALL', t.filterAll, BULLETS.length, true));
+  for (const tag of TAG_LIST) {
+    const count = BULLETS.filter(b => b.tag === tag).length;
+    container.append(makeOption(tag, TAG_CODES[tag], t['tag_' + tag] || tag, count, false));
+  }
+}
+
+function selectDomainFilter(tagKey) {
+  const nextTag = tagKey && Object.hasOwn(TAG_CODES, tagKey) ? tagKey : '';
+  const changed = state.filterTag !== nextTag;
+  state.filterTag = nextTag;
+
+  const dlg = document.getElementById('tagDialog');
+  if (dlg?.open) dlg.close();
+
+  const t = messages[currentLang];
+  const currentItem = BULLET_BY_ID.get(activeBulletId);
+  if (nextTag) {
+    const subDeck = getFilteredDeck(nextTag);
+    if (changed) state.filterCursor = 0;
+    writeStorage();
+    if (!currentItem || currentItem.tag !== nextTag) {
+      const targetId = subDeck[state.filterCursor] || subDeck[0];
+      const targetItem = BULLET_BY_ID.get(targetId);
+      if (targetItem) {
+        if (activeBulletId && activeBulletId !== targetItem.id) pushHistory(activeBulletId);
+        playCardSound();
+        renderCard(targetItem, true);
+        updateHash(targetItem.id);
+      }
+    } else {
+      const idx = subDeck.indexOf(currentItem.id);
+      if (idx >= 0) state.filterCursor = idx;
+      writeStorage();
+      renderCard(currentItem, false);
+    }
+    if (changed) showToast(t.filterChanged + ' ' + (t['tag_' + nextTag] || nextTag));
+  } else {
+    writeStorage();
+    if (currentItem) renderCard(currentItem, false);
+    if (changed) showToast(t.filterChanged + ' ' + t.filterAll);
   }
 }
 
@@ -379,16 +559,25 @@ function applyLanguage(lang) {
     langSelect.setAttribute('aria-label', t.language);
     langSelect.value = state.lang;
   }
+  const bookmarksOpen = document.getElementById('bookmarksOpen');
+  if (bookmarksOpen) bookmarksOpen.setAttribute('aria-label', t.bookmarksOpen);
   const helpBtn = document.getElementById('help');
   if (helpBtn) helpBtn.setAttribute('aria-label', t.help);
+  const prevBtn = document.getElementById('prevBtn');
+  if (prevBtn) prevBtn.setAttribute('aria-label', t.prevCard);
   const closeBtn = document.getElementById('close');
   if (closeBtn) closeBtn.setAttribute('aria-label', t.close);
+  const bmClose = document.getElementById('bookmarkClose');
+  if (bmClose) bmClose.setAttribute('aria-label', t.close);
+  const tagClose = document.getElementById('tagClose');
+  if (tagClose) tagClose.setAttribute('aria-label', t.close);
   const otherApps = document.getElementById('otherApps');
   if (otherApps) otherApps.setAttribute('aria-label', t.otherAppsAria);
 
   updateFeedbackLink();
   updatePrefsUI();
   renderBookmarks();
+  renderTagOptions();
 
   const currentItem = BULLET_BY_ID.get(activeBulletId) || BULLET_BY_ID.get(state.deck[state.cursor]) || BULLETS[0];
   renderCard(currentItem, false);
@@ -427,18 +616,68 @@ function updateHash(id) {
 function drawNext() {
   if (!BULLETS.length) return;
   const lastId = activeBulletId || state.deck[state.cursor];
-  let nextCursor = state.cursor + 1;
-  if (nextCursor >= state.deck.length) {
-    state.deck = shuffledIds(lastId);
-    nextCursor = 0;
-    showToast(messages[currentLang].cycleDone);
+  let nextItem = null;
+
+  if (state.filterTag) {
+    let subDeck = getFilteredDeck(state.filterTag);
+    if (!subDeck.length) {
+      state.filterTag = '';
+    } else {
+      let nextCursor = state.filterCursor + 1;
+      if (nextCursor >= subDeck.length) {
+        reshuffleTagSubset(state.filterTag, lastId);
+        subDeck = getFilteredDeck(state.filterTag);
+        nextCursor = 0;
+        showToast(messages[currentLang].cycleDone);
+      }
+      if (subDeck.length > 1 && subDeck[nextCursor] === activeBulletId) {
+        nextCursor = (nextCursor + 1) % subDeck.length;
+      }
+      state.filterCursor = nextCursor;
+      nextItem = BULLET_BY_ID.get(subDeck[state.filterCursor]) || BULLETS[0];
+    }
   }
-  state.cursor = nextCursor;
-  const nextItem = BULLET_BY_ID.get(state.deck[state.cursor]) || BULLETS[0];
+
+  if (!nextItem) {
+    let nextCursor = state.cursor + 1;
+    if (nextCursor >= state.deck.length) {
+      state.deck = shuffledIds(lastId);
+      nextCursor = 0;
+      showToast(messages[currentLang].cycleDone);
+    }
+    if (state.deck.length > 1 && state.deck[nextCursor] === activeBulletId) {
+      nextCursor = (nextCursor + 1) % state.deck.length;
+    }
+    state.cursor = nextCursor;
+    nextItem = BULLET_BY_ID.get(state.deck[state.cursor]) || BULLETS[0];
+  }
+
+  if (activeBulletId && nextItem && activeBulletId !== nextItem.id) {
+    pushHistory(activeBulletId);
+  }
   writeStorage();
   playCardSound();
   renderCard(nextItem, true);
   updateHash(nextItem.id);
+}
+
+function drawPrev() {
+  if (!historyStack.length) return;
+  let prevId = '';
+  while (historyStack.length) {
+    const candidate = historyStack.pop();
+    if (candidate && candidate !== activeBulletId && BULLET_BY_ID.has(candidate)) {
+      prevId = candidate;
+      break;
+    }
+  }
+  updatePrevBtn();
+  if (!prevId) return;
+  const prevItem = BULLET_BY_ID.get(prevId);
+  if (!prevItem) return;
+  playCardSound();
+  renderCard(prevItem, true);
+  updateHash(prevItem.id);
 }
 
 function toggleBookmark() {
@@ -502,6 +741,13 @@ function buildShareURL(item) {
   return 'https://peterkuo.github.io/mental-bullets/#' + encodeURIComponent(item.id);
 }
 
+function buildShareCopyText(item, url, gk) {
+  if (gk === 'zh') {
+    return '【' + item.title.zh + '】' + item.bullet.zh + '\n' + url;
+  }
+  return '[' + item.title.en + '] ' + item.bullet.en + '\n' + url;
+}
+
 async function shareCurrentCard() {
   const item = BULLET_BY_ID.get(activeBulletId);
   if (!item) return;
@@ -509,6 +755,7 @@ async function shareCurrentCard() {
   const url = buildShareURL(item);
   const gk = glossKey(currentLang);
   const text = item.title[gk] + ' — ' + item.bullet[gk];
+  const clipboardPayload = buildShareCopyText(item, url, gk);
 
   if (navigator.share) {
     try {
@@ -520,14 +767,14 @@ async function shareCurrentCard() {
   }
   if (navigator.clipboard?.writeText) {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(clipboardPayload);
       showToast(messages[currentLang].copied);
       return;
     } catch {
       // Fall through to execCommand fallback.
     }
   }
-  if (copyFallback(url)) {
+  if (copyFallback(clipboardPayload)) {
     showToast(messages[currentLang].copied);
   } else {
     showToast(messages[currentLang].shareFailed);
@@ -549,21 +796,43 @@ function showErrorEscape() {
   if (banner) banner.hidden = false;
 }
 
+function hasOpenDialog() {
+  return ['helpDialog', 'bookmarkDialog', 'tagDialog'].some(id => document.getElementById(id)?.open);
+}
+
+function bindDialogBackdrop(id) {
+  document.getElementById(id)?.addEventListener('click', event => {
+    const dlg = event.currentTarget;
+    if (event.target === dlg) dlg.close();
+  });
+}
+
 function bindEvents() {
   document.getElementById('nextBtn')?.addEventListener('click', drawNext);
+  document.getElementById('prevBtn')?.addEventListener('click', drawPrev);
   document.getElementById('shareBtn')?.addEventListener('click', shareCurrentCard);
   document.getElementById('bookmarkBtn')?.addEventListener('click', toggleBookmark);
 
-  document.getElementById('help')?.addEventListener('click', () => {
+  document.getElementById('bookmarksOpen')?.addEventListener('click', () => {
     renderBookmarks();
+    const dlg = document.getElementById('bookmarkDialog');
+    if (dlg && !dlg.open) dlg.showModal();
+  });
+
+  document.getElementById('cardTag')?.addEventListener('click', () => {
+    renderTagOptions();
+    const dlg = document.getElementById('tagDialog');
+    if (dlg && !dlg.open) dlg.showModal();
+  });
+
+  document.getElementById('help')?.addEventListener('click', () => {
     const dlg = document.getElementById('helpDialog');
     if (dlg && !dlg.open) dlg.showModal();
   });
 
-  document.getElementById('helpDialog')?.addEventListener('click', event => {
-    const dlg = event.currentTarget;
-    if (event.target === dlg) dlg.close();
-  });
+  bindDialogBackdrop('helpDialog');
+  bindDialogBackdrop('bookmarkDialog');
+  bindDialogBackdrop('tagDialog');
 
   document.getElementById('language')?.addEventListener('change', event => {
     const chosen = event.currentTarget.value;
@@ -592,7 +861,7 @@ function bindEvents() {
       const fn = undoAction;
       undoAction = null;
       if (toastTimer) clearTimeout(toastTimer);
-      document.getElementById('toast').hidden = true;
+      hideToast();
       fn();
     }
   });
@@ -606,14 +875,38 @@ function bindEvents() {
   window.addEventListener('hashchange', () => {
     const target = readHashBullet();
     if (target && target.id !== activeBulletId) {
-      const idx = state.deck.indexOf(target.id);
-      if (idx >= 0) {
-        state.cursor = idx;
-        writeStorage();
-      }
+      if (activeBulletId) pushHistory(activeBulletId);
+      // Hash navigation never overwrites state.cursor or state.filterCursor.
       renderCard(target, true);
     }
   });
+
+  // Light horizontal swipe on the card for one-handed mobile back/next navigation.
+  const cardEl = document.getElementById('card');
+  if (cardEl) {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchTracking = false;
+    cardEl.addEventListener('touchstart', event => {
+      if (event.touches.length !== 1 || hasOpenDialog()) return;
+      touchStartX = event.touches[0].clientX;
+      touchStartY = event.touches[0].clientY;
+      touchTracking = true;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', event => {
+      if (!touchTracking || event.changedTouches.length !== 1) return;
+      touchTracking = false;
+      const sel = typeof getSelection === 'function' ? String(getSelection() || '') : '';
+      if (sel.trim()) return;
+      const dx = event.changedTouches[0].clientX - touchStartX;
+      const dy = event.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      const isRtl = document.documentElement.dir === 'rtl';
+      const goPrev = isRtl ? dx < 0 : dx > 0;
+      if (goPrev) drawPrev();
+      else drawNext();
+    }, { passive: true });
+  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && audioCtx && audioCtx.state === 'running') {
@@ -627,23 +920,30 @@ function bindEvents() {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
     const tag = event.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    const dlg = document.getElementById('helpDialog');
+    const helpDlg = document.getElementById('helpDialog');
 
     if (event.key === '?' || (event.shiftKey && event.key === '/')) {
       event.preventDefault();
-      if (dlg?.open) dlg.close();
-      else { renderBookmarks(); dlg?.showModal(); }
+      if (helpDlg?.open) helpDlg.close();
+      else if (!hasOpenDialog()) helpDlg?.showModal();
       return;
     }
-    if (dlg?.open) return;
+    if (hasOpenDialog()) return;
 
     if (event.key === 'ArrowRight' || event.key === ' ') {
       if (tag === 'BUTTON' || tag === 'A') return;
       event.preventDefault();
       drawNext();
+    } else if (event.key === 'ArrowLeft') {
+      if (tag === 'BUTTON' || tag === 'A') return;
+      event.preventDefault();
+      drawPrev();
     } else if (event.key === 'n' || event.key === 'N') {
       event.preventDefault();
       drawNext();
+    } else if (event.key === 'p' || event.key === 'P') {
+      event.preventDefault();
+      drawPrev();
     } else if (event.key === 'b' || event.key === 'B') {
       event.preventDefault();
       toggleBookmark();
@@ -664,9 +964,11 @@ function init() {
 
   const hashed = readHashBullet();
   if (hashed) {
+    // Deep link opens the requested card without overwriting the main shuffle cursor.
     activeBulletId = hashed.id;
-    const idx = state.deck.indexOf(hashed.id);
-    if (idx >= 0) state.cursor = idx;
+  } else if (state.filterTag) {
+    const subDeck = getFilteredDeck(state.filterTag);
+    activeBulletId = subDeck[state.filterCursor] || subDeck[0] || state.deck[state.cursor] || BULLETS[0]?.id || '';
   } else {
     activeBulletId = state.deck[state.cursor] || BULLETS[0]?.id || '';
   }

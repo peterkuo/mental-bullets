@@ -1,5 +1,5 @@
 // Browser worker checks must never change the user's installed app release.
-// v002: dataset expanded to 1,000+ entries; version.js governs cache refresh.
+// v003: previous-card history, quote+link clipboard share, domain filter, dedicated bookmarks dialog.
 const prefix = 'webapp:' + self.registration.scope + ':';
 const installed = prefix + 'manual';
 const files = [
